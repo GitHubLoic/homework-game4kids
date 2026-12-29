@@ -35,6 +35,11 @@ S.ped = (() => {
 // Arrivée de la voix du jeu : chaque professeur l'essaie une fois, même si une voix du système était choisie avant
 if (!S.gameVoiceSeen) { S.profVoices = {}; S.gameVoiceSeen = true; save(); }
 
+// Sur téléphone, deux professeures seulement : l'écran est petit. Les quatre sur ordinateur et tablette.
+const ON_PHONE = Math.min(screen.width, screen.height) < 600;
+const profChoices = () => Object.entries(PROFS).filter(([, p]) => !ON_PHONE || p.phone);
+if (!profChoices().some(([id]) => id === S.prof)) S.prof = profChoices()[0][0];
+
 // ================= Outils =================
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -131,12 +136,11 @@ function unlockAudio() {
 ['touchend', 'pointerup', 'keydown'].forEach((t) => addEventListener(t, unlockAudio, true));
 
 // ================= Voix (voix du jeu, sinon synthèse vocale du navigateur) =================
-// La voix du jeu (js/voix.js) sert par défaut ; un parent peut préférer une voix du système.
+// La voix du jeu (js/voix.js, fabriquée par serve.py) sert par défaut ; un parent peut préférer une voix du système.
 const usesGameVoice = () => !S.profVoices[S.prof];
 const gameVoiceReady = () => usesGameVoice() && GameVoice.state() === 'ready';
-function loadGameVoice(opts) {
-  const saving = navigator.connection && navigator.connection.saveData;
-  if (S.voice && usesGameVoice() && (!saving || opts)) GameVoice.load(opts);
+function loadGameVoice() {
+  if (S.voice && usesGameVoice()) GameVoice.load();
 }
 function canSpeak() {
   return S.voice && ('speechSynthesis' in window || gameVoiceReady());
@@ -145,20 +149,34 @@ function stopSpeaking() {
   GameVoice.cancel();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
+// Laisse le professeur finir sa phrase (au moins `min` ms pour lire, au plus 20 s si la voix se bloque)
+async function speechEnd(min) {
+  const start = Date.now();
+  await sleep(min);
+  while (Date.now() - start < 20000
+    && (GameVoice.busy() || ('speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)))) await sleep(100);
+}
 
 function speak(text, { queue = false, rate = 0.9, force = false } = {}) {
   if (!force && !canSpeak()) return null;
+  // à l'oral : « 36 + 10 » se dit « plus », les autres signes deviennent une petite pause
+  const oral = text.replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ').replace(/\s*[→+·•]\s*/g, ', ');
+  let clean = oral.replace(/[^\p{L}\p{N}\s.,!?'’:-]/gu, '').trim();
+  if (S.name && S.nameSay) clean = clean.replace(new RegExp(`(^|[^\\p{L}])${S.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), `$1${S.nameSay}`);
+  if (!clean) return null;
+  if (!gameVoiceReady()) return systemSpeak(clean, queue, rate);
+  if (!queue && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  return GameVoice.speak(clean, {
+    prof: PROFS[S.prof] ? S.prof : 'bulle', rate: rate * curProf().voice.game, queued: queue,
+    fallback: (rest) => { if (rest) systemSpeak(rest, true, rate); },
+  });
+}
+function systemSpeak(clean, queue, rate) {
+  if (!('speechSynthesis' in window)) return null;
   try {
-    const natural = gameVoiceReady();
-    if (!natural && !('speechSynthesis' in window)) return null;
-    // Safari (iPhone) perd parfois la phrase si on annule pour rien juste avant
-    const busy = 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
-    if (!queue && busy) speechSynthesis.cancel();
-    let clean = text.replace(/[^\p{L}\p{N}\s.,!?'’:-]/gu, '').trim();
-    if (S.name && S.nameSay) clean = clean.replace(new RegExp(`(^|[^\\p{L}])${S.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), `$1${S.nameSay}`);
-    if (!clean) return null;
-    if (natural) return GameVoice.speak(clean, curProf().voice.game, rate, queue);
     if (!queue) GameVoice.cancel();
+    // Safari (iPhone) perd parfois la phrase si on annule pour rien juste avant
+    if (!queue && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'fr-FR';
     const { voice } = curProf();
@@ -874,7 +892,7 @@ function grammarRounds(body, q, api, setup) {
     rule.classList.remove('hidden');
     restart(rule, 'tri-in');
     speak(msg);
-    await sleep(4200);
+    await speechEnd(3000);
     if (!card.isConnected) return; // l'enfant est retourné à la carte
     if (q.cur === q.items.length - 1) { api.success(); return; }
     q.cur++;
@@ -1149,7 +1167,8 @@ const ROOM_TYPES = {
             rule.classList.remove('hidden');
             restart(rule, 'tri-in');
             speak(clueRule(g).replace(/«|»/g, ''));
-            await sleep(2600);
+            await speechEnd(2600);
+            if (!card.isConnected) return; // l'enfant est retourné à la carte
             idx++;
             if (idx >= q.items.length) api.success();
             else showItem();
@@ -1876,7 +1895,7 @@ function renderHome() {
       </fieldset>
       <fieldset class="setup-section learning-settings"></fieldset>
       <fieldset class="setup-section crew-settings"><legend>${nauticalIcon('star')} Ton compagnon d’aventure</legend>
-        <div class="prof-pick">${Object.entries(PROFS).map(([id, p]) => `<button class="prof-card ${S.prof === id ? 'sel' : ''}" data-id="${id}"><span class="prof-mini">${profSVG('idle', id)}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join('')}</div>
+        <div class="prof-pick">${profChoices().map(([id, p]) => `<button class="prof-card ${S.prof === id ? 'sel' : ''}" data-id="${id}"><span class="prof-mini">${profSVG('idle', id)}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join('')}</div>
         <details class="voice-settings"><summary>Choisir la voix du professeur</summary><div class="voice-pick"><select id="voice-name" aria-label="Voix du professeur"></select><button class="seg-btn test-voice" type="button">▶ Écouter</button></div><p class="voice-state" role="status"></p></details>
       </fieldset>
       <fieldset class="setup-section sound-settings"><legend>${nauticalIcon('sound')} Le son à ta façon</legend>
@@ -1927,9 +1946,8 @@ function renderHome() {
     if (!note) return;
     note.textContent = !usesGameVoice() ? '' : {
       loading: '⏳ La voix du jeu se prépare. En attendant, c’est la voix de l’appareil qui parle.',
-      ready: '✅ La voix du jeu est prête.',
-      slow: 'ℹ️ Cet appareil est trop lent pour la voix du jeu : la voix de l’appareil la remplace.',
-      failed: 'ℹ️ La voix du jeu n’a pas pu se charger : la voix de l’appareil la remplace. Appuie sur Écouter pour réessayer.',
+      ready: '✅ La voix du jeu est prête (voix de synthèse, créée par l’ordinateur).',
+      absent: 'ℹ️ La voix du jeu n’est pas disponible : la voix de l’appareil la remplace. Appuie sur Écouter pour réessayer.',
       off: 'ℹ️ La voix du jeu n’est pas encore chargée. Appuie sur Écouter pour la charger.',
     }[GameVoice.state()];
   };
@@ -1940,13 +1958,13 @@ function renderHome() {
     if (voiceSel.value) S.profVoices[S.prof] = voiceSel.value; else delete S.profVoices[S.prof];
     save();
     stopSpeaking();
-    loadGameVoice({ retry: true });
+    loadGameVoice();
     paintVoiceState();
     helloProf();
   });
   app.querySelector('.test-voice').addEventListener('click', () => {
     if (!S.voice) { S.voice = true; save(); renderHome(); }
-    loadGameVoice({ retry: GameVoice.state() !== 'slow' });
+    loadGameVoice();
     helloProf();
   });
   // Test du son : joue un bruitage et fait parler le prof, puis dit ce qui a marché (utile sur iPhone)
@@ -1972,7 +1990,7 @@ function renderHome() {
     let started = false;
     attempt('Voix', () => {
       const v = voiceFor(S.prof);
-      lines.push(gameVoiceReady() ? '🗣️ Voix : voix du jeu (naturelle)'
+      lines.push(gameVoiceReady() ? '🗣️ Voix : voix du jeu'
         : `🗣️ Voix : ${frenchVoices().length} voix françaises (${speechSynthesis.getVoices().length} en tout), choisie : ${v ? v.name : 'celle par défaut'}`);
       const u = speak(`Bonjour ${S.name || ''} ! Tu m'entends bien ?`, { force: true });
       if (!u) { lines.push('❌ La phrase n’a pas pu être créée'); return; }
@@ -2441,7 +2459,7 @@ function renderTreasure() {
     res.innerHTML = `
       <div class="card treasure-record"><span class="eyebrow">DANS TON CARNET DE VOYAGE</span>
         <div class="total">${nauticalIcon('star')} ${RUN.stars} <small>/ ${max}</small></div>
-        ${RUN.stars > prev && wasDone ? '<div>🏅 Nouveau record !</div>' : ''}
+        ${RUN.stars > best && wasDone ? '<div>🏅 Nouveau record !</div>' : ''}
         ${unlockedNow ? `<div>🔓 Nouvelle mer ouverte : ${next.emoji} ${next.name} !</div>` : ''}
         ${!next && !wasDone ? '<div>🏆 Tu as exploré toutes les mers ! Capitaine !</div>' : ''}
       </div>

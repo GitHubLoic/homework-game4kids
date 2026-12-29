@@ -3,27 +3,28 @@
 // Les illustrations partagent les mêmes contours et les mêmes états visuels.
 
 // voice.prefer : noms de voix du système essayés dans l'ordre ; rate/pitch donnent le caractère
-// voice : réglages de la voix du système ; voice.game : voix du jeu (sid 0 = Jessica, 1 = Pierre)
+// voice : réglages de la voix du système ; voice.game : débit de la voix du jeu (les voix sont dans serve.py)
+// phone : proposée aussi sur téléphone
 const PROFS = {
   carapace: {
-    name: 'Pr. Carapace', intro: 'la Professeure Carapace', desc: 'Tortue sage et douce',
+    name: 'Pr. Carapace', phone: true, intro: 'la Professeure Carapace', desc: 'Tortue sage et douce',
     catch: 'Doucement mais sûrement, bravo !',
-    voice: { prefer: ['Audrey', 'Aurélie', 'Marie', 'Amélie', 'Grandma'], rate: 0.9, pitch: 0.92, game: { sid: 0, pitch: 0.94, speed: 0.96 } },
+    voice: { prefer: ['Audrey', 'Aurélie', 'Marie', 'Amélie', 'Grandma'], rate: 0.9, pitch: 0.92, game: 1.05 },
   },
   hulotte: {
-    name: 'Pr. Hulotte', intro: 'la Professeure Hulotte', desc: 'Chouette savante',
+    name: 'Pr. Hulotte', phone: true, intro: 'la Professeure Hulotte', desc: 'Chouette savante',
     catch: 'Hou hou, quelle intelligence !',
-    voice: { prefer: ['Aurélie', 'Marie', 'Audrey', 'Amélie', 'Sandy'], rate: 1.02, pitch: 1.15, game: { sid: 0, pitch: 1.07, speed: 1.02 } },
+    voice: { prefer: ['Aurélie', 'Marie', 'Audrey', 'Amélie', 'Sandy'], rate: 1.02, pitch: 1.15, game: 1.12 },
   },
   bulle: {
     name: 'Pr. Bulle', intro: 'le Professeur Bulle', desc: 'Poulpe inventeur',
     catch: 'Bulle-tastique !',
-    voice: { prefer: ['Thomas', 'Henri', 'Google'], rate: 1, pitch: 1.1, game: { sid: 1, pitch: 1.06, speed: 1 } },
+    voice: { prefer: ['Thomas', 'Henri', 'Google'], rate: 1, pitch: 1.1, game: 1.12 },
   },
   zigzag: {
     name: 'Pr. Zigzag', intro: 'le Professeur Zigzag', desc: 'Savant farfelu',
     catch: 'Eurêka ! Génialissime !',
-    voice: { prefer: ['Grandpa', 'Jacques', 'Thomas'], rate: 1.05, pitch: 0.95, game: { sid: 1, pitch: 0.94, speed: 1.05 } },
+    voice: { prefer: ['Grandpa', 'Jacques', 'Thomas'], rate: 1.05, pitch: 0.95, game: 1.16 },
   },
 };
 
