@@ -1918,7 +1918,7 @@ function renderHome() {
   const fillVoices = () => {
     const voices = frenchVoices();
     const cur = S.profVoices[S.prof];
-    voiceSel.innerHTML = '<option value="">⭐ Voix du jeu (naturelle)</option>'
+    voiceSel.innerHTML = '<option value="">⭐ Voix du jeu</option>'
       + voices.map((v) => `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(v.name.replace(/ \(français.*\)$/, ''))}${v.lang.toLowerCase() === 'fr-ca' ? ' 🇨🇦' : ''}</option>`).join('');
     paintVoiceState();
   };
