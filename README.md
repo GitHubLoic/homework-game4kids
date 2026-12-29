@@ -8,7 +8,7 @@ Jeu éducatif en français pour le CP et le CE1 : lecture, mots du jour, singuli
 python3 serve.py
 ```
 
-Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'est nécessaire. L'accueil permet de choisir le prénom, le bateau, le professeur, les activités et le son. La progression est enregistrée dans le navigateur, sur l'appareil utilisé.
+Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'est nécessaire. L'accueil permet de choisir le prénom, le bateau, le professeur et le son. La section « Tes découvertes » règle la classe, les matières, la fréquence de chaque activité, la difficulté, la longueur du voyage et les mots du jour. La progression est enregistrée dans le navigateur, sur l'appareil utilisé.
 
 ## Organisation
 

@@ -24,6 +24,14 @@ function save() {
 }
 const S = load();
 
+// Réglages pédagogiques : ceux conseillés pour la classe, puis les choix du parent
+const presetFor = (level) => JSON.parse(JSON.stringify(LEVEL_PRESETS[level] || LEVEL_PRESETS.CE1));
+S.ped = (() => {
+  const base = presetFor(S.level);
+  const saved = S.ped || {};
+  return Object.assign(base, saved, { freq: Object.assign(base.freq, saved.freq) });
+})();
+
 // ================= Outils =================
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -284,6 +292,12 @@ function blocksHTML(n, cls = '') {
   return `<div class="blocks ${cls}" style="--t:${d}"><div class="tens">${tens}</div><div class="units">${'<i class="unit"></i>'.repeat(u)}</div></div>`;
 }
 
+// Un nombre dans les limites choisies par le parent
+function pickTens() {
+  const max = S.ped.nmax;
+  return rand(max > 59 ? 21 : 11, max);
+}
+
 function duText(n) {
   const d = Math.floor(n / 10);
   const u = n % 10;
@@ -409,7 +423,7 @@ function wordsHint(n) {
 // Tirer un nombre entre 101 et 999, avec parfois un zéro au milieu ou à la fin
 function pickHundred() {
   const k = Math.random();
-  const c = rand(1, 9);
+  const c = rand(1, Math.floor(S.ped.hmax / 100));
   if (k < 0.15) return c * 100 + rand(1, 9); // 305
   if (k < 0.25) return c * 100 + rand(1, 9) * 10; // 340
   return c * 100 + rand(11, 99);
@@ -782,10 +796,12 @@ function parseGrammar(line) {
   });
 }
 
-// Trois phrases différentes ; les trois natures reviennent, sans ordre devinable
-function grammarItems() {
-  const kinds = shuffle(['d', 'n', 'v', pick(['d', 'n', 'v'])]);
-  return shuffle(GRAMMAR_SENTENCES).slice(0, 3).map((line, i) => {
+// Des phrases différentes ; les natures choisies reviennent, sans ordre devinable
+function grammarItems(allowed = S.ped.natures) {
+  const kinds = [];
+  while (kinds.length <= S.ped.rounds) kinds.push(...shuffle(allowed));
+  if (allowed.length > 1) shuffle(kinds.splice(0)).forEach((k) => kinds.push(k));
+  return shuffle(GRAMMAR_SENTENCES).slice(0, S.ped.rounds).map((line, i) => {
     const words = parseGrammar(line);
     const target = pick(words.map((w, j) => (w.k === kinds[i] ? j : -1)).filter((j) => j >= 0));
     return { words, kind: kinds[i], target };
@@ -967,7 +983,7 @@ const ROOM_TYPES = {
   indices: {
     subject: 'lecture',
     make() {
-      const plurals = shuffle([true, false, Math.random() < 0.6]);
+      const plurals = shuffle(Array.from({ length: S.ped.rounds }, (_, i) => (i < 2 ? i === 0 : Math.random() < 0.6)));
       return { phase: 'choix', items: plurals.map((p, i) => makeGroup(p, i === 2 && Math.random() < 0.6)) };
     },
     instruction: () => 'Singulier ou pluriel ? Lis bien, puis choisis l’île !',
@@ -1196,7 +1212,7 @@ const ROOM_TYPES = {
   // 📖 Nature des mots : « quelle est la nature du mot souligné ? » (CE1)
   natureMot: {
     subject: 'lecture',
-    make: () => ({ cur: 0, items: grammarItems() }),
+    make: () => ({ cur: 0, items: grammarItems(S.ped.natures.length > 1 ? S.ped.natures : ['d', 'n', 'v']) }),
     instruction: () => 'Quelle est la nature du mot souligné ? Choisis l’île !',
     hint: (q) => {
       const g = q.items[q.cur];
@@ -1251,9 +1267,9 @@ const ROOM_TYPES = {
   // 🔢 Nombre -> représentation en dizaines / unités
   dizaines: {
     subject: 'maths',
-    make: (level) => {
-      const n = level === 'CE1' ? rand(21, 99) : rand(11, 59);
-      return { n, options: numberOptions(n, level === 'CE1' ? 4 : 3) };
+    make: () => {
+      const n = pickTens();
+      return { n, options: numberOptions(n, S.ped.choices, 10, S.ped.nmax) };
     },
     instruction: (q) => `Quelle île montre le nombre ${q.n} ?`,
     hint: (q) => ({ show: `Une barre = 10, un cube = 1. ${q.n} c’est ${duText(q.n)}.`, say: `Une barre vaut dix, un cube vaut un. ${q.n}, c'est ${duText(q.n)}.` }),
@@ -1268,8 +1284,8 @@ const ROOM_TYPES = {
   blocs: {
     subject: 'maths',
     make: (level) => {
-      const n = level === 'CE1' ? rand(21, 99) : rand(11, 59);
-      return { n, asText: level === 'CE1' && Math.random() < 0.4, options: numberOptions(n, 3) };
+      const n = pickTens();
+      return { n, asText: level === 'CE1' && Math.random() < 0.4, options: numberOptions(n, S.ped.choices, 10, S.ped.nmax) };
     },
     instruction: (q) => q.asText ? 'Lis bien, puis navigue vers le bon nombre !' : 'Compte les barres de dix et les cubes. Quelle île a le bon nombre ?',
     hint: () => ({ show: 'Les dizaines s’écrivent à gauche, les unités à droite ✋', say: 'Compte d’abord les dizaines, elles s’écrivent à gauche. Puis les unités, à droite.' }),
@@ -1285,7 +1301,7 @@ const ROOM_TYPES = {
   // 🔢 Charger la cale avec des barres de 10 et des cubes
   coffre: {
     subject: 'maths',
-    make: (level) => ({ n: level === 'CE1' ? rand(21, 99) : rand(11, 49) }),
+    make: () => ({ n: pickTens() }),
     instruction: (q) => `Charge exactement ${q.n} cubes dans la cale, puis lève l’ancre !`,
     hint: (q) => ({ show: `${q.n} = ${duText(q.n)}`, say: `${q.n}, c'est ${duText(q.n)}.` }),
     explain(q, { d, u }) {
@@ -1327,7 +1343,7 @@ const ROOM_TYPES = {
       const k = Math.random();
       const kind = k < 0.4 ? 'blocs' : k < 0.7 ? 'texte' : 'tableau';
       const order = kind === 'texte' && Math.random() < 0.4 ? shuffle(['c', 'd', 'u']) : ['c', 'd', 'u'];
-      return { n, kind, order, options: hundredOptions(n, kind === 'tableau' ? 3 : 4) };
+      return { n, kind, order, options: hundredOptions(n, kind === 'tableau' ? 3 : S.ped.choices) };
     },
     instruction: (q) => ({
       blocs: 'Compte les plaques de 100, les barres de 10 et les cubes. Quelle île a le bon nombre ?',
@@ -1357,7 +1373,7 @@ const ROOM_TYPES = {
     make() {
       const n = pickHundred();
       const toWords = Math.random() < 0.4;
-      return { n, toWords, options: hundredOptions(n, toWords ? 3 : 4, !toWords) };
+      return { n, toWords, options: hundredOptions(n, toWords ? 3 : S.ped.choices, !toWords) };
     },
     instruction: (q) => (q.toWords ? `Comment s’écrit ${q.n} en lettres ? Navigue vers la bonne île !` : 'Lis le nombre écrit en lettres. Quelle île l’écrit en chiffres ?'),
     hint: (q) => wordsHint(q.n),
@@ -1389,27 +1405,37 @@ const ROOM_TYPES = {
   // 🔢 Calcul mental
   calcul: {
     subject: 'maths',
-    make(level) {
+    make() {
+      const { ops, calcMax, carry } = S.ped;
+      const small = calcMax <= 20;
       let a;
       let b;
-      let op = '+';
-      const k = Math.random();
-      if (level === 'CP') {
-        if (k < 0.45) { a = rand(1, 9); b = rand(1, 9); }
-        else if (k < 0.65) { a = 10; b = rand(1, 9); if (Math.random() < 0.5) [a, b] = [b, a]; }
-        else if (k < 0.8) { a = b = rand(1, 10); }
-        else { op = '-'; a = rand(5, 12); b = rand(1, Math.min(5, a - 1)); }
-      } else if (k < 0.25) { a = rand(2, 8) * 10 + rand(0, 5); b = rand(1, 9 - (a % 10)); }
-      else if (k < 0.42) { a = rand(1, 5) * 10; b = rand(1, 4) * 10; }
-      else if (k < 0.57) { a = rand(11, 89); b = 10; }
-      else if (k < 0.72) { a = rand(6, 9); b = rand(5, 9); }
-      else if (k < 0.86) { op = '-'; a = rand(20, 99); b = 10; }
-      else { op = '-'; a = rand(2, 9) * 10 + rand(5, 9); b = rand(1, a % 10); }
+      let op;
+      // on retire tant que le calcul sort des limites choisies par le parent
+      const fits = () => {
+        if (!ops.includes(op) || Math.max(a, op === '+' ? a + b : a) > calcMax) return false;
+        return carry || (op === '+' ? (a % 10) + (b % 10) < 10 : a % 10 >= b % 10);
+      };
+      do {
+        op = '+';
+        const k = Math.random();
+        if (small) {
+          if (k < 0.45) { a = rand(1, 9); b = rand(1, 9); }
+          else if (k < 0.65) { a = 10; b = rand(1, 9); if (Math.random() < 0.5) [a, b] = [b, a]; }
+          else if (k < 0.8) { a = b = rand(1, 10); }
+          else { op = '-'; a = rand(5, Math.max(12, calcMax)); b = rand(1, Math.min(5, a - 1)); }
+        } else if (k < 0.25) { a = rand(2, 8) * 10 + rand(0, 5); b = rand(1, 9 - (a % 10)); }
+        else if (k < 0.42) { a = rand(1, 5) * 10; b = rand(1, 4) * 10; }
+        else if (k < 0.57) { a = rand(11, 89); b = 10; }
+        else if (k < 0.72) { a = rand(6, 9); b = rand(5, 9); }
+        else if (k < 0.86) { op = '-'; a = rand(20, 99); b = 10; }
+        else { op = '-'; a = rand(2, 9) * 10 + rand(5, 9); b = rand(1, a % 10); }
+      } while (!fits());
       const ans = op === '+' ? a + b : a - b;
       const near = shuffle([ans + 1, ans - 1, ans + 2, ans - 2]);
       if (ans >= 20) near.unshift(pick([ans + 10, ans - 10]));
       const options = [ans];
-      for (const x of near) if (options.length < (level === 'CE1' ? 4 : 3) && x >= 0 && !options.includes(x)) options.push(x);
+      for (const x of near) if (options.length < S.ped.choices && x >= 0 && !options.includes(x)) options.push(x);
       return { a, b, op, ans, options: shuffle(options), small: a <= 10 && b <= 10 };
     },
     instruction: (q) => `Combien font ${q.a} ${q.op === '+' ? 'plus' : 'moins'} ${q.b} ? Navigue vers la bonne île !`,
@@ -1554,14 +1580,16 @@ const ROOM_TYPES = {
     make(level) {
       const ce1 = level === 'CE1';
       const set = new Set();
-      if (ce1) {
-        const a = rand(1, 9);
-        let b = rand(1, 9);
-        while (b === a) b = rand(1, 9);
+      const max = S.ped.nmax;
+      if (ce1 && max >= 39) { // 23 et 32 : les mêmes chiffres, dans l'autre ordre
+        const top = Math.floor(max / 10);
+        const a = rand(1, top);
+        let b = rand(1, top);
+        while (b === a) b = rand(1, top);
         set.add(a * 10 + b);
         set.add(b * 10 + a);
       }
-      while (set.size < (ce1 ? 5 : 4)) set.add(ce1 ? rand(10, 99) : rand(1, 40));
+      while (set.size < (ce1 ? 5 : 4)) set.add(ce1 ? rand(10, max) : rand(1, max));
       const nums = [...set];
       const desc = ce1 && Math.random() < 0.4;
       return { nums: shuffle(nums), desc, target: [...nums].sort((x, y) => (desc ? y - x : x - y)) };
@@ -1614,7 +1642,6 @@ const ROOM_TYPES = {
   },
 };
 
-const READING_TYPES = ['phrase', 'mot', 'ordreMots'];
 const DAILY_TYPES = ['ecouteMot', 'phraseTrou'];
 
 // ================= Mots du jour =================
@@ -1665,45 +1692,140 @@ function wordMastery(w) {
   if (st.ok >= 3 && st.ok > st.ko * 2) return 'good';
   return st.ko > st.ok ? 'hard' : 'learning';
 }
-const MATHS_TYPES = ['dizaines', 'blocs', 'coffre', 'calcul', 'ordre'];
-// CE1 : les centaines (manipulation, tableau C D U, nombres en lettres)
-const HUNDRED_TYPES = ['centaines', 'lettres', 'coffre100', 'lettres'];
 
-// Tire des types en évitant les répétitions trop rapprochées
-function drawer(types) {
-  let bag = [];
-  return () => {
-    if (!bag.length) bag = shuffle(types);
-    return bag.pop();
-  };
+// Activités possibles : celles que le parent n'a pas coupées (les mots du jour ont besoin d'une liste)
+function activityPool(subject) {
+  const { freq } = S.ped;
+  const noWords = !dailyWords().length;
+  return Object.keys(ACTIVITIES[subject]).filter((t) => freq[t] > 0 && !(noWords && DAILY_TYPES.includes(t)));
 }
 
-const PLURAL_TYPES = ['indices'];
-const GRAMMAR_TYPES = ['trouveNature', 'natureMot'];
+// Remplit les places : d'abord « à chaque voyage », puis au hasard (« souvent » pèse plus que « parfois »)
+function drawActivities(pool, count) {
+  const { freq } = S.ped;
+  const out = shuffle(pool.filter((t) => freq[t] === 3)).slice(0, count);
+  let bag = pool.filter((t) => !out.includes(t));
+  while (out.length < count) {
+    if (!bag.length) bag = [...pool];
+    const weights = bag.map((t) => (freq[t] === 1 ? 1 : 3));
+    let r = Math.random() * weights.reduce((a, b) => a + b, 0);
+    let i = 0;
+    while (i < bag.length - 1 && (r -= weights[i]) > 0) i++;
+    out.push(bag.splice(i, 1)[0]);
+  }
+  return shuffle(out);
+}
+
+// Combien de places pour la lecture et les maths dans un voyage
+function subjectSlots(mode, count) {
+  const has = { lecture: activityPool('lecture').length > 0, maths: activityPool('maths').length > 0 };
+  if (mode !== 'mix') return { lecture: mode === 'lecture' && has.lecture ? count : 0, maths: mode === 'maths' && has.maths ? count : 0 };
+  if (!has.lecture || !has.maths) return { lecture: has.lecture ? count : 0, maths: has.maths ? count : 0 };
+  return { lecture: Math.ceil(count / 2), maths: Math.floor(count / 2) };
+}
 
 function buildSequence(mode, count) {
-  const r = drawer(S.level === 'CE1' ? READING_TYPES.concat(PLURAL_TYPES, GRAMMAR_TYPES) : READING_TYPES);
-  const m = drawer(S.level === 'CE1' ? MATHS_TYPES.concat(HUNDRED_TYPES) : MATHS_TYPES);
-  const seq = Array.from({ length: count }, (_, i) => {
-    if (mode === 'lecture') return r();
-    if (mode === 'maths') return m();
-    return i % 2 === 0 ? r() : m();
-  });
-  // les mots du jour reviennent à chaque voyage
-  if (dailyWords().length) {
-    if (mode === 'maths') seq[2] = pick(DAILY_TYPES);
-    else if (mode === 'lecture') { seq[0] = 'ecouteMot'; seq[2] = 'phraseTrou'; seq[4] = pick(DAILY_TYPES); }
-    else { seq[0] = 'ecouteMot'; seq[4] = 'phraseTrou'; }
-  }
-  // CE1 : la nature des mots à chaque voyage (les deux sens en mode lecture), et souvent le singulier / pluriel
-  if (S.level === 'CE1' && mode === 'lecture') {
-    seq[1] = pick(PLURAL_TYPES);
-    [seq[3], seq[5]] = shuffle(GRAMMAR_TYPES);
-  } else if (S.level === 'CE1' && mode !== 'maths') {
-    seq[2] = pick(GRAMMAR_TYPES);
-    if (Math.random() < 0.5) seq[4] = pick(PLURAL_TYPES);
-  }
-  return seq;
+  const slots = subjectSlots(mode, count);
+  // tout est coupé : on joue quand même, avec une activité simple de la matière
+  if (!slots.lecture && !slots.maths) return Array(count).fill(mode === 'maths' ? 'calcul' : 'mot');
+  const r = drawActivities(activityPool('lecture'), slots.lecture);
+  const m = drawActivities(activityPool('maths'), slots.maths);
+  return Array.from({ length: count }, (_, i) => (((i % 2 === 0 && r.length) || !m.length) ? r.pop() : m.pop()));
+}
+
+// ================= Réglages pédagogiques (sur l'accueil) =================
+function renderPedagogy(root, open = []) {
+  const P = S.ped;
+  const btn = (v, label, on) => `<button type="button" data-v="${v}" class="${on ? 'sel' : ''}" aria-pressed="${on}">${label}</button>`;
+  // choix unique (data-key), choix multiple (data-multi) ou fréquence (data-freq)
+  const one = (key, label, opts, cur = P[key]) => `<div class="field"><span>${label}</span><div class="seg" data-key="${key}">${opts.map(([v, l]) => btn(v, l, String(v) === String(cur))).join('')}</div></div>`;
+  const nums = (...list) => list.map((n) => [n, n]);
+  const many = (key, label, opts) => `<div class="field"><span>${label}</span><div class="seg" data-multi="${key}">${opts.map(([v, l]) => btn(v, l, P[key].includes(v))).join('')}</div></div>`;
+  const acts = (subject) => Object.entries(ACTIVITIES[subject]).map(([t, [name, eg]]) => `<div class="act ${P.freq[t] ? '' : 'off'}">
+      <div class="act-name"><b>${name}</b><small>${eg}</small></div>
+      <div class="seg" data-freq="${t}" role="group" aria-label="${name}">${['Jamais', 'Parfois', 'Souvent', 'Toujours'].map((l, v) => btn(v, l, P.freq[t] === v)).join('')}</div>
+    </div>`).join('');
+  const panel = (id, title, html) => `<details class="ped-panel" data-panel="${id}" ${open.includes(id) ? 'open' : ''}><summary>${title}<small></small></summary><div class="ped-body">${html}</div></details>`;
+
+  root.innerHTML = `<legend>${nauticalIcon('book')} Tes découvertes</legend>
+    <div class="ped-top">
+      ${one('level', 'Ta classe', [['CP', 'CP'], ['CE1', 'CE1']], S.level)}
+      ${one('mode', 'Les épreuves', [['mix', 'Les deux'], ['lecture', 'Français'], ['maths', 'Maths']], S.mode)}
+    </div>
+    <div data-subject="lecture"><label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label></div>
+    <div class="ped-panels">
+      <div data-subject="lecture">${panel('lecture', 'Activités de français', `${acts('lecture')}
+        <div class="ped-top">${many('natures', 'Natures à travailler', [['d', 'Déterminant'], ['n', 'Nom'], ['v', 'Verbe']])}
+        ${one('rounds', 'Phrases par exercice de grammaire', nums(2, 3, 4, 5))}</div>
+        <small class="note">« Nature du mot souligné » a besoin d’au moins deux natures : avec une seule, le jeu utilise les trois.</small>`)}</div>
+      <div data-subject="maths">${panel('maths', 'Activités de maths', `${acts('maths')}
+        <div class="ped-top">${one('nmax', 'Dizaines et unités jusqu’à', nums(19, 39, 59, 69, 99))}
+        ${one('hmax', 'Centaines jusqu’à', nums(199, 499, 999))}
+        ${many('ops', 'Calcul mental', [['+', 'Additions'], ['-', 'Soustractions']])}
+        ${one('calcMax', 'Calculs jusqu’à', nums(10, 20, 50, 100))}
+        ${one('carry', 'Passage de la dizaine (8 + 7)', [[true, 'Avec'], [false, 'Sans']])}
+        ${one('choices', 'Réponses proposées', nums(2, 3, 4))}</div>`)}</div>
+      ${panel('trip', 'Le voyage', `${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
+        <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
+        <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
+    </div>
+    <p class="trip-warn" role="status"></p>
+    <div class="ped-reset"><button class="seg-btn reset-ped" type="button">Remettre les réglages conseillés (${S.level})</button><small class="note">Changer de classe remet aussi les réglages conseillés. Les mots du jour sont gardés.</small></div>`;
+
+  const refresh = () => {
+    const names = { ...ACTIVITIES.lecture, ...ACTIVITIES.maths };
+    root.querySelector('.trip').innerHTML = buildSequence(S.mode, P.steps).map((t) => `<li>${names[t][0]}</li>`).join('');
+    root.querySelectorAll('[data-subject]').forEach((el) => el.classList.toggle('hidden', S.mode !== 'mix' && S.mode !== el.dataset.subject));
+    const summary = (id, text) => { root.querySelector(`[data-panel="${id}"] summary small`).textContent = text; };
+    ['lecture', 'maths'].forEach((k) => {
+      const types = Object.keys(ACTIVITIES[k]);
+      summary(k, `${types.filter((t) => P.freq[t]).length} sur ${types.length}`);
+    });
+    summary('trip', `${P.steps} étapes`);
+    const slots = subjectSlots(S.mode, P.steps);
+    const warn = [];
+    [['lecture', 'français'], ['maths', 'maths']].forEach(([k, label]) => {
+      if (S.mode !== 'mix' && S.mode !== k) return;
+      const pool = activityPool(k);
+      const always = pool.filter((t) => P.freq[t] === 3).length;
+      if (!pool.length) warn.push(`Aucune activité de ${label} n’est active.`);
+      else if (always > slots[k]) warn.push(`${always} activités de ${label} sont sur « Toujours » pour ${plural(slots[k], 'place')} : elles seront tirées au sort.`);
+    });
+    if (!dailyWords().length && S.mode !== 'maths') warn.push('Sans mots du jour, « Écouter un mot du jour » et « Phrase à trou » ne sont pas proposés.');
+    root.querySelector('.trip-warn').textContent = warn.join(' ');
+  };
+  const redraw = () => {
+    save();
+    renderPedagogy(root, [...root.querySelectorAll('details[open]')].map((d) => d.dataset.panel));
+  };
+  const mark = (b, on) => { b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on); };
+
+  root.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    const { key, multi, freq } = g.dataset;
+    const raw = b.dataset.v;
+    SFX.click();
+    if (key === 'level') {
+      if (raw !== S.level) { S.level = raw; S.ped = presetFor(raw); redraw(); }
+      return;
+    }
+    if (multi) {
+      const on = !P[multi].includes(raw);
+      if (!on && P[multi].length === 1) { restart(b, 'shake'); return; } // il en faut au moins un
+      P[multi] = on ? [...P[multi], raw] : P[multi].filter((x) => x !== raw);
+      mark(b, on);
+    } else {
+      if (freq) { P.freq[freq] = Number(raw); g.closest('.act').classList.toggle('off', raw === '0'); }
+      else if (key === 'mode') S.mode = raw;
+      else P[key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
+      g.querySelectorAll('button').forEach((x) => mark(x, x === b));
+    }
+    save();
+    refresh();
+  })));
+  root.querySelector('#daily').addEventListener('input', (e) => { S.dailyWords = e.target.value; save(); refresh(); });
+  root.querySelector('.redraw').addEventListener('click', () => { SFX.click(); refresh(); });
+  root.querySelector('.reset-ped').addEventListener('click', () => { S.ped = presetFor(S.level); SFX.pop(); redraw(); });
+  refresh();
 }
 
 // ================= Écran d'accueil =================
@@ -1728,7 +1850,6 @@ function renderHome() {
       <fieldset class="setup-section captain-settings"><legend>${nauticalIcon('compass')} Le capitaine, c’est toi</legend>
         <label class="field"><span>Ton prénom</span><input id="name" maxlength="14" autocomplete="off" value="${esc(S.name)}"></label>
         <div class="field"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
-        <div class="field"><span>Ta classe</span>${seg('level', [['CP', 'CP'], ['CE1', 'CE1']])}</div>
       </fieldset>
       <fieldset class="setup-section boat-settings"><legend>${nauticalIcon('anchor')} Ton navire</legend>
         <div class="boat-maker"><div class="boat-preview"><div class="mini-sea"></div>${boatSVG(S.boat)}</div><div class="boat-opts">
@@ -1736,10 +1857,7 @@ function renderHome() {
           ${[['hull', 'Coque'], ['sail', 'Tissu']].map(([k, l]) => `<div class="opt-row" data-k="${k}"><em>${l}</em><span class="opt-list swatches">${BOAT_OPTIONS[k].map((c) => `<button class="swatch ${S.boat[k] === c ? 'sel' : ''}" data-v="${c}" style="background:${c}" aria-label="${l} ${c}"></button>`).join('')}</span></div>`).join('')}
         </div></div>
       </fieldset>
-      <fieldset class="setup-section learning-settings"><legend>${nauticalIcon('book')} Tes découvertes</legend>
-        <label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label>
-        <div class="field"><span>Les épreuves</span>${seg('mode', [['mix', 'Tout explorer'], ['lecture', 'Lecture'], ['maths', 'Maths']])}</div>
-      </fieldset>
+      <fieldset class="setup-section learning-settings"></fieldset>
       <fieldset class="setup-section crew-settings"><legend>${nauticalIcon('star')} Ton compagnon d’aventure</legend>
         <div class="prof-pick">${Object.entries(PROFS).map(([id, p]) => `<button class="prof-card ${S.prof === id ? 'sel' : ''}" data-id="${id}"><span class="prof-mini">${profSVG('idle', id)}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join('')}</div>
         <details class="voice-settings"><summary>Choisir la voix du professeur</summary><div class="voice-pick"><select id="voice-name" aria-label="Voix du professeur"></select><button class="seg-btn test-voice" type="button">▶ Écouter</button></div></details>
@@ -1759,7 +1877,6 @@ function renderHome() {
   });
   app.querySelector('#name-say').addEventListener('input', (e) => { S.nameSay = e.target.value.trim(); save(); });
   app.querySelector('.test-name').addEventListener('click', () => speak(`Bravo ${S.name} !`));
-  app.querySelector('#daily').addEventListener('input', (e) => { S.dailyWords = e.target.value; save(); });
   app.querySelectorAll('.opt-row').forEach((row) => row.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     S.boat[row.dataset.k] = b.dataset.v; save(); SFX.pop();
     row.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
@@ -1768,13 +1885,14 @@ function renderHome() {
     app.querySelector('.hero-boat').innerHTML = boatSVG(S.boat);
     restart(prev, 'happy');
   })));
-  app.querySelectorAll('.seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+  app.querySelectorAll('.sound-settings .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     const key = g.dataset.key;
     const raw = b.dataset.v;
     S[key] = raw === 'true' ? true : raw === 'false' ? false : raw;
     save(); SFX.click();
     g.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
   })));
+  renderPedagogy(app.querySelector('.learning-settings'));
   app.querySelectorAll('.go-btn, .home-map').forEach((button) => button.addEventListener('click', () => { SFX.good(); renderMap(); }));
 
   const voiceSel = app.querySelector('#voice-name');
@@ -1859,7 +1977,6 @@ function mapWorldState(i) {
 function renderMap() {
   setTheme(null);
   document.getElementById('decor').innerHTML = '';
-  const max = STEPS_PER_WORLD * 3;
   const nextIdx = WORLDS.findIndex((w, i) => mapWorldState(i) === 'open');
   const destination = WORLDS[nextIdx < 0 ? 0 : nextIdx];
   app.innerHTML = `<section class="map illustrated-map">
@@ -1883,7 +2000,7 @@ function renderMap() {
         ${islandArt(w.id)}
         <span class="w-name"><small>Niveau ${i + 1}</small>${CHART_LABELS[w.id]}</span>
         <span class="island-status" id="world-status-${w.id}">${status}</span>
-        ${!open ? `<span class="world-requirement">${requirement}</span>` : state === 'completed' ? `<span class="world-progress">★ ${prog.best || 0} / ${max}</span>` : ''}
+        ${!open ? `<span class="world-requirement">${requirement}</span>` : state === 'completed' ? `<span class="world-progress">★ ${prog.best || 0} / ${prog.of || STEPS_PER_WORLD * 3}</span>` : ''}
       </button>`;
     }).join('')}</div>
     </div>
@@ -1971,7 +2088,7 @@ async function showStepBanner() {
 function startWorld(w) {
   const run = {
     w,
-    steps: buildSequence(S.mode, STEPS_PER_WORLD).map((type, i) => ({ type, name: w.steps[i] })),
+    steps: buildSequence(S.mode, S.ped.steps).map((type, i) => ({ type, name: w.steps[i] })),
     index: 0, stars: 0, streak: 0, busy: true, zone: ZONES[w.id][0],
   };
   RUN = run;
@@ -2276,8 +2393,9 @@ function renderTreasure() {
 
     const wIdx = WORLDS.indexOf(w);
     const wasDone = !!(S.worlds[w.id] || {}).done;
-    const prev = (S.worlds[w.id] || {}).best || 0;
-    S.worlds[w.id] = { done: true, best: Math.max(prev, RUN.stars) };
+    // « of » : le maximum possible du voyage où ce record a été fait (le nombre d'étapes se règle)
+    const { best = 0, of = STEPS_PER_WORLD * 3 } = S.worlds[w.id] || {};
+    S.worlds[w.id] = RUN.stars > best ? { done: true, best: RUN.stars, of: max } : { done: true, best, of };
     save();
     const next = WORLDS[wIdx + 1];
     const unlockedNow = next && !wasDone;

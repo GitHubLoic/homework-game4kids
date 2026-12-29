@@ -242,3 +242,47 @@ const GRAMMAR_SENTENCES = [
   'Lina/p attrape/v:attraper le/d ballon/n',
   'Ce/d garçon/n court/v:courir vite/o',
 ];
+
+// --- Réglages pédagogiques : activités réglables et réglages conseillés par classe ---
+// [nom, exemple] ; fréquences : 0 jamais, 1 parfois, 2 souvent, 3 à chaque voyage
+const ACTIVITIES = {
+  lecture: {
+    ecouteMot: ['Écouter un mot du jour', 'J’entends « dans », je trouve le mot écrit'],
+    phraseTrou: ['Phrase à trou', 'Le poisson est ___ l’eau (mots du jour)'],
+    mot: ['Associer un mot à une image', '🎩 : chapeau, château ou chameau ?'],
+    phrase: ['Comprendre une phrase', 'Je lis, je choisis la bonne image'],
+    ordreMots: ['Remettre une phrase en ordre', 'une / mange / Le chat / pomme'],
+    indices: ['Singulier ou pluriel', 'Les fleurs : pluriel, grâce à « les » et au « s »'],
+    trouveNature: ['Trouver le verbe, le nom, le déterminant', 'Trouve le verbe de la phrase'],
+    natureMot: ['Nature du mot souligné', 'Déterminant, nom commun ou verbe ?'],
+  },
+  maths: {
+    dizaines: ['Représenter un nombre', '47 : quelles barres, quels cubes ?'],
+    blocs: ['Compter dizaines et unités', '4 barres et 7 cubes = 47'],
+    coffre: ['Construire un nombre', 'Charger 47 cubes dans la cale'],
+    ordre: ['Ranger des nombres', 'Du plus petit au plus grand'],
+    calcul: ['Calcul mental', '36 + 10, 8 + 7, 45 − 3…'],
+    centaines: ['Lire les centaines', '2 centaines, 6 dizaines et 5 unités = 265'],
+    lettres: ['Nombres en lettres', 'deux cent soixante-cinq = 265'],
+    coffre100: ['Construire avec des centaines', 'Charger 265 cubes dans la cale'],
+  },
+};
+
+const LEVEL_PRESETS = {
+  CP: {
+    steps: 6, rounds: 3, natures: ['d', 'n', 'v'],
+    nmax: 59, hmax: 199, choices: 3, ops: ['+', '-'], calcMax: 20, carry: true,
+    freq: {
+      ecouteMot: 3, phraseTrou: 3, mot: 1, phrase: 1, ordreMots: 1, indices: 0, trouveNature: 0, natureMot: 0,
+      dizaines: 1, blocs: 1, coffre: 1, ordre: 1, calcul: 1, centaines: 0, lettres: 0, coffre100: 0,
+    },
+  },
+  CE1: {
+    steps: 6, rounds: 3, natures: ['d', 'n', 'v'],
+    nmax: 99, hmax: 999, choices: 4, ops: ['+', '-'], calcMax: 100, carry: true,
+    freq: {
+      ecouteMot: 3, phraseTrou: 2, mot: 1, phrase: 1, ordreMots: 1, indices: 2, trouveNature: 3, natureMot: 2,
+      dizaines: 1, blocs: 1, coffre: 1, ordre: 1, calcul: 1, centaines: 1, lettres: 2, coffre100: 1,
+    },
+  },
+};

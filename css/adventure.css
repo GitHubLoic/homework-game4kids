@@ -372,3 +372,34 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   .bstar { transform: none; }
 }
+
+/* ---------- Réglages pédagogiques ---------- */
+.learning-settings { grid-column: 1 / -1; order: 3; }
+.sound-settings { order: 5; grid-column: 1 / -1; }
+.ped-top { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 24px; align-items: end; }
+.ped-panels { display: grid; gap: 12px; }
+.ped-panel { border: 2px solid #d1dfd1; border-radius: 16px; background: #fff; }
+.ped-panel summary { padding: 13px 16px; font-size: 17px; font-weight: 600; color: #284c5b; cursor: pointer; }
+.ped-panel summary small { margin-left: 10px; font-size: 14px; font-weight: 500; color: #52706f; }
+.ped-panel summary:focus-visible, .learning-settings button:focus-visible { outline: 3px solid #258d98; outline-offset: 2px; }
+.ped-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 4px 16px 18px; }
+.ped-body .act { margin-bottom: -14px; }
+.ped-body .act + .ped-top { margin-top: 14px; padding-top: 18px; border-top: 2px solid #e6dfc8; }
+.learning-settings .note { color: #52706f; font-size: 14px; line-height: 1.45; }
+.act { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 400px); gap: 8px 24px; align-items: center; padding: 12px 0; border-top: 1px solid #e6dfc8; }
+.act:first-child { border-top: 0; }
+.act-name b { display: block; font-size: 16px; color: #284c5b; }
+.act-name small { color: #52706f; font-size: 14px; line-height: 1.4; }
+.act.off .act-name { opacity: .6; }
+.act .seg { gap: 6px; }
+.act .seg button { padding: 8px 2px; font-size: 14px; }
+.trip { margin: 0; padding-left: 26px; color: #284c5b; font-size: 16px; line-height: 1.75; }
+.trip-warn { margin: 0; color: #8a4b12; font-size: 16px; line-height: 1.5; }
+.trip-warn:empty { display: none; }
+.redraw { justify-self: start; }
+.ped-reset { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+@media (max-width: 700px) {
+  .ped-top, .act { grid-template-columns: minmax(0, 1fr); }
+  .learning-settings .seg button { font-size: 14px; padding: 8px 2px; }
+  .learning-settings .seg-btn { white-space: normal; }
+}
