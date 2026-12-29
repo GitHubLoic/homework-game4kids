@@ -15,7 +15,8 @@ Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'e
 - `js/game.js` : activités pédagogiques et navigation.
 - `js/artwork.js` : icônes et pictogrammes locaux partagés.
 - `js/prof.js` : professeurs, voix et humeurs.
-- `js/voix.js` : joue la voix des professeurs ; `serve.py` la fabrique.
+- `js/voix.js` : joue la voix des professeurs, enregistrée dans `assets/voix`.
+- `outils` : prépare ces enregistrements.
 - `js/archipelago.js` : carte des cinq mers.
 - `css/adventure.css` : accueil, atelier, carnet d'exercices, aides et récompenses.
 - `css/marine.css` : carte illustrée et parcours mobile.
@@ -27,12 +28,27 @@ Les images, les pictogrammes et les polices sont servis localement.
 
 ## La voix des professeurs
 
-À installer une seule fois sur l'ordinateur qui lance le jeu (Python 3.9 ou plus, environ 400 Mo dans `.voix/`) :
+Tout ce que disent les professeurs est enregistré dans `assets/voix`, un dossier par professeur. Le jeu fonctionne donc avec ses voix sur GitHub Pages ou tout autre hébergement de fichiers, sans rien installer. Les phrases qui contiennent un nombre ou un mot au choix sont assemblées à partir de plusieurs enregistrements. Quatre professeurs sont proposés sur ordinateur et tablette, deux sur téléphone.
+
+Ne sont pas enregistrés : le prénom de l'enfant (le professeur dit « Bravo ! ») et les mots du jour ajoutés par le parent, dits par la voix de l'appareil.
+
+### Voix fabriquée sur l'ordinateur (facultatif)
+
+À la maison, `serve.py` peut aussi fabriquer ce qui n'est pas enregistré, prénom compris (Python 3.9 ou plus, environ 400 Mo dans `.voix/`) :
 
 ```sh
 python3 serve.py --installer-voix
 ```
 
-Ensuite, `python3 serve.py` fabrique la voix et l'envoie au navigateur, sur l'ordinateur comme sur un téléphone du même Wi-Fi. Le téléphone n'a rien à télécharger et aucun texte ne part sur Internet. Sans cette installation, le jeu garde la voix de l'appareil, que l'on peut aussi choisir pour chaque professeur. Quatre professeurs sont proposés sur ordinateur et tablette, deux sur téléphone.
+### Refaire les enregistrements
+
+Après avoir changé une phrase du jeu, avec la voix installée, `ffmpeg` et Playwright, pendant que `python3 serve.py` tourne :
+
+```sh
+node outils/lister-phrases.js http://localhost:8765/ liste.json
+.voix/venv/bin/python outils/enregistrer.py liste.json
+```
+
+La première commande signale les phrases que le jeu ne saurait pas dire. La seconde n'enregistre que ce qui est nouveau. Si le texte change sans changer les mots (la ponctuation, par exemple), il faut d'abord effacer l'ancien son.
 
 Ce sont des voix de synthèse, créées avec [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (modèle sous licence OpenRAIL-M, dont les restrictions d'usage s'appliquent ; code sous licence MIT).

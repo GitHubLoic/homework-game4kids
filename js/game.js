@@ -136,7 +136,7 @@ function unlockAudio() {
 ['touchend', 'pointerup', 'keydown'].forEach((t) => addEventListener(t, unlockAudio, true));
 
 // ================= Voix (voix du jeu, sinon synthèse vocale du navigateur) =================
-// La voix du jeu (js/voix.js, fabriquée par serve.py) sert par défaut ; un parent peut préférer une voix du système.
+// La voix du jeu (js/voix.js, enregistrée dans assets/voix) sert par défaut ; un parent peut préférer une voix du système.
 const usesGameVoice = () => !S.profVoices[S.prof];
 const gameVoiceReady = () => usesGameVoice() && GameVoice.state() === 'ready';
 function loadGameVoice() {
@@ -164,12 +164,13 @@ function speak(text, { queue = false, rate = 0.9, force = false } = {}) {
   let clean = oral.replace(/[^\p{L}\p{N}\s.,!?'’:-]/gu, '').trim();
   if (S.name && S.nameSay) clean = clean.replace(new RegExp(`(^|[^\\p{L}])${S.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), `$1${S.nameSay}`);
   if (!clean) return null;
-  if (!gameVoiceReady()) return systemSpeak(clean, queue, rate);
-  if (!queue && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
-  return GameVoice.speak(clean, {
-    prof: PROFS[S.prof] ? S.prof : 'bulle', rate: rate * curProf().voice.game, queued: queue,
+  const u = gameVoiceReady() && GameVoice.speak(clean, {
+    prof: PROFS[S.prof] ? S.prof : 'bulle', rate: rate * curProf().voice.game, slow: rate < 0.8, queued: queue, name: S.nameSay || S.name,
     fallback: (rest) => { if (rest) systemSpeak(rest, true, rate); },
   });
+  if (!u) return systemSpeak(clean, queue, rate);
+  if (!queue && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
+  return u;
 }
 function systemSpeak(clean, queue, rate) {
   if (!('speechSynthesis' in window)) return null;
@@ -431,7 +432,7 @@ function explainNumber3(n, wrong) {
       html: `<div class="ex-pair">${numberCard3HTML(n, 'Le bon nombre ✅')}
         <div class="ex-num"><small>Ton choix ❌</small><div class="ex-digits">${wrong}</div><span>trop de chiffres !</span></div></div>
         <p class="ex-note">On ne colle pas ${N.c * 100} et ${r} ! ${cduText(n)} : chaque chiffre a <b>une seule</b> case.</p>`,
-      say: `${n} s'écrit avec trois chiffres seulement. On ne colle pas ${N.c * 100} et ${r}. ${n}, c'est ${cduText(n)}.`,
+      say: `Ce nombre s'écrit avec trois chiffres seulement. On ne colle pas les deux morceaux. ${n}, c'est ${cduText(n)}.`,
     };
   }
   const W = cdu(wrong);
@@ -451,7 +452,7 @@ function wordsHint(n) {
   const { c } = cdu(n);
   const r = n % 100;
   const show = [head && `« ${head} » → ${plural(c, 'centaine')}`, rest && `« ${rest} » → ${r}`].filter(Boolean).join(' ; ');
-  const say = [head && `${head}, ça fait ${plural(c, 'centaine')}`, rest && `${rest}, c'est ${r}`].filter(Boolean).join('. ');
+  const say = [head && `${head}, ça fait ${plural(c, 'centaine')}`, rest && `${rest}, c'est ${duText(r)}`].filter(Boolean).join('. ');
   return { show: `${show} 👇`, say: `${say}. ${r ? '' : 'Pas de dizaines ni d’unités : on écrit des zéros.'}`, html: `<div class="ex-line">${wordsSplitHTML(n)}</div>${cduTableHTML(n)}` };
 }
 
@@ -756,6 +757,14 @@ function clueRule(g) {
   return `Les indices du pluriel : « ${det} » + le « ${fin} » à la fin${verbe ? ' + « nt » au verbe' : ''} !`;
 }
 
+// La même règle, à dire à voix haute
+function clueSay(g) {
+  const det = g.pieces.find((p) => p.kind === 'det').t.toLowerCase();
+  if (!g.plural) return `Avec ${det}, il n’y en a qu’un. Et pas de s à la fin${g.pieces.length > 2 ? ', ni de n t au verbe' : ''} !`;
+  const fin = g.pieces.find((p) => p.kind === 'fin').t;
+  return `Les indices du pluriel : le petit mot ${det}, le ${fin} à la fin${g.pieces.some((p) => p.kind === 'verbe') ? ', et n t au verbe' : ''} !`;
+}
+
 // ================= Explications après une erreur =================
 const digits = (n) => ({ d: Math.floor(n / 10), u: n % 10 });
 const digitsHTML = (n) => { const { d, u } = digits(n); return `${d ? `<b class="ex-d">${d}</b>` : ''}<b class="ex-u">${u}</b>`; };
@@ -972,12 +981,12 @@ const ROOM_TYPES = {
       const next = q.words[pos];
       const rule = pos === 0
         ? `Une phrase commence toujours par une majuscule. Le premier mot, c'est ${next}.`
-        : `Après ${q.words[pos - 1].replace('.', '')}, le mot qui suit, c'est ${next.replace('.', '')}.${next.endsWith('.') ? ' Il a le point : c’est la fin de la phrase !' : ''}`;
+        : `Juste après ${q.words[pos - 1].replace('.', '')}, le mot qui suit, c'est ${next.replace('.', '')}.${next.endsWith('.') ? ' Il a le point : c’est la fin de la phrase !' : ''}`;
       return {
         show: 'Regarde quel mot vient ensuite 👇',
         html: `<div class="sentence ex-sentence">${q.words.slice(0, pos).map(esc).join(' ')} <mark class="good">${esc(next)}</mark> <span class="ex-rest">…</span></div>
           <p class="ex-note">« ${esc(w)} » vient plus tard dans la phrase.</p>`,
-        say: `${rule} Le mot ${w.replace('.', '')} vient plus tard.`,
+        say: `${rule} Toi, tu as pris ${w.replace('.', '')}, il vient plus tard.`,
       };
     },
     render(body, q, api) {
@@ -1166,7 +1175,7 @@ const ROOM_TYPES = {
             rule.textContent = `✨ ${clueRule(g)}`;
             rule.classList.remove('hidden');
             restart(rule, 'tri-in');
-            speak(clueRule(g).replace(/«|»/g, ''));
+            speak(clueSay(g));
             await speechEnd(2600);
             if (!card.isConnected) return; // l'enfant est retourné à la carte
             idx++;
@@ -1223,7 +1232,7 @@ const ROOM_TYPES = {
             const i = Number(b.dataset.i);
             if (g.words[i].k !== g.kind) {
               restart(b, 'shake');
-              api.fail(`Non, « ${g.words[i].t} » n’est pas ${NATURES[g.kind].a}. Cherche encore !`, { g, i });
+              api.fail(`Non, « ${g.words[i].t} » n’est pas ${NATURES[g.kind].a}. Cherche encore !`, { g, i }, `Non, ce n’est pas ${NATURES[g.kind].a}. Cherche encore !`);
               return;
             }
             b.classList.remove('tappable');
@@ -1287,7 +1296,7 @@ const ROOM_TYPES = {
           const g = q.items[q.cur];
           if (k !== g.kind) {
             restart(isle, 'shake');
-            api.fail(`Non, « ${g.words[g.target].t} » n’est pas ${NATURES[k].a}. Essaie encore !`, { g, k });
+            api.fail(`Non, « ${g.words[g.target].t} » n’est pas ${NATURES[k].a}. Essaie encore !`, { g, k }, `Non, ce n’est pas ${NATURES[k].a}. Essaie encore !`);
             return;
           }
           isle.classList.add('chosen-ok');
@@ -1346,7 +1355,7 @@ const ROOM_TYPES = {
         show: `Pour ${q.n} : ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
         html: `<div class="ex-pair">${numberCardHTML(q.n, 'Il faut ✅')}${numberCardHTML(d * 10 + u, 'Dans ta cale ❌')}</div>
           <p class="ex-note">Le chiffre de gauche dit combien de <b class="ex-d">barres de 10</b>, celui de droite combien de <b class="ex-u">cubes</b>.</p>`,
-        say: `Pour ${q.n}, il faut ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, il y a ${plural(d, 'barre')} et ${plural(u, 'cube')}, ça fait ${d * 10 + u}.`,
+        say: `Pour faire ${q.n}, il faut ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, il y a ${plural(d, 'barre')} et ${plural(u, 'cube')}, ça fait ${d * 10 + u}.`,
       };
     },
     render: (body, q, api) => renderVault(body, q, api),
@@ -1365,7 +1374,7 @@ const ROOM_TYPES = {
         show: `Pour ${q.n} : ${plural(N.c, 'plaque')} de 100, ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
         html: `<div class="ex-pair">${numberCard3HTML(q.n, 'Il faut ✅')}${numberCard3HTML(got, 'Dans ta cale ❌')}</div>
           <p class="ex-note">Le 1er chiffre dit combien de <b class="ex-c">plaques de 100</b>, le 2e combien de <b class="ex-d">barres de 10</b>, le 3e combien de <b class="ex-u">cubes</b>.</p>`,
-        say: `Pour ${q.n}, il faut ${plural(N.c, 'plaque')} de cent, ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, ça fait ${got}.`,
+        say: `Pour faire ${q.n}, il faut ${plural(N.c, 'plaque')} de cent, ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, ça fait ${got}.`,
       };
     },
     render: (body, q, api) => renderVault(body, q, api),
@@ -1424,7 +1433,7 @@ const ROOM_TYPES = {
           <div class="ex-word"><small>Le bon ✅</small><div class="ex-digits">${digits3HTML(q.n)}</div><span class="ex-nw">${wordsSplitHTML(q.n)}</span></div>
           <div class="ex-word"><small>Ton choix ❌</small><div class="ex-digits">${digits3HTML(w)}</div><span class="ex-nw">${wordsSplitHTML(w)}</span></div>
         </div><p class="ex-note">On lit d’abord les centaines, puis le reste.</p>`,
-        say: `${q.n}, ça se lit ${numberWords(q.n)}. Toi, tu as choisi ${numberWords(w)}, c'est le nombre ${w}.`,
+        say: `Le bon nombre se lit ${q.n}. Toi, tu as choisi ${w}.`,
       };
     },
     render(body, q, api) {
@@ -1507,7 +1516,7 @@ const ROOM_TYPES = {
         const hops = Array.from({ length: b }, (_, i) => (plus ? a + i + 1 : a - i - 1));
         steps = `<div class="ex-line">Je pars de <b>${a}</b> et ${plus ? 'j’avance' : 'je recule'} de <b>${b}</b> :</div>
           <div class="ex-hops"><span class="ex-hop start">${a}</span>${hops.map((x, i) => `<span class="ex-arrow">${plus ? '➜' : '⬅'}</span><span class="ex-hop ${i === b - 1 ? 'end' : ''}">${i === b - 1 ? '?' : x}</span>`).join('')}</div>`;
-        say = `Je pars de ${a}, et ${plus ? "j'avance" : 'je recule'} de ${b}, en comptant sur mes doigts : ${hops.slice(0, -1).join(', ')}${b > 1 ? ', et…' : ''} À toi de trouver le dernier !`;
+        say = `Je pars de ${a}, et ${plus ? "j'avance" : 'je recule'} de ${b}, en comptant sur mes doigts : ${hops.slice(0, -1).join(', ')}… À toi de trouver le dernier !`;
       } else {
         // dizaines avec dizaines, unités avec unités
         const A = digits(a);
@@ -1643,8 +1652,8 @@ const ROOM_TYPES = {
       const W = digits(want);
       const N = digits(n);
       const why = W.d !== N.d
-        ? `On regarde d'abord les dizaines : ${want} a ${plural(W.d, 'dizaine')}, ${n} en a ${N.d}. Donc ${want} est plus ${W.d < N.d ? 'petit' : 'grand'}.`
-        : `${want} et ${n} ont tous les deux ${plural(W.d, 'dizaine')}. Alors on regarde les unités : ${W.u} et ${N.u}. Donc ${want} est plus ${W.u < N.u ? 'petit' : 'grand'}.`;
+        ? `On regarde d'abord les dizaines : ${want} a ${plural(W.d, 'dizaine')}, ${n} en a ${N.d}. Donc, le nombre ${want} est plus ${W.d < N.d ? 'petit' : 'grand'}.`
+        : `Les deux nombres ont ${plural(W.d, 'dizaine')}. Alors on regarde les unités : ${W.u} et ${N.u}. Donc, le nombre ${want} est plus ${W.u < N.u ? 'petit' : 'grand'}.`;
       return {
         show: `Le plus ${big} qui reste, c’est ${want} 👇`,
         html: `<div class="ex-order">${q.target.slice(pos).map((x) => `<span class="ex-chip ${x === want ? 'good' : x === n ? 'bad' : ''}">${digitsHTML(x)}</span>`).join(`<span class="ex-arrow">${q.desc ? '&gt;' : '&lt;'}</span>`)}</div>
@@ -1885,7 +1894,7 @@ function renderHome() {
     <div class="setup">
       <fieldset class="setup-section captain-settings"><legend>${nauticalIcon('compass')} Le capitaine, c’est toi</legend>
         <label class="field"><span>Ton prénom</span><input id="name" maxlength="14" autocomplete="off" value="${esc(S.name)}"></label>
-        <div class="field"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
+        <div class="field name-say-field"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
       </fieldset>
       <fieldset class="setup-section boat-settings"><legend>${nauticalIcon('anchor')} Ton navire</legend>
         <div class="boat-maker"><div class="boat-preview"><div class="mini-sea"></div>${boatSVG(S.boat)}</div><div class="boat-opts">
@@ -1944,6 +1953,8 @@ function renderHome() {
   const paintVoiceState = () => {
     const note = app.querySelector('.voice-state');
     if (!note) return;
+    // les phrases enregistrées ne contiennent pas le prénom : on ne propose pas de régler sa prononciation
+    app.querySelector('.name-say-field').classList.toggle('hidden', gameVoiceReady() && !GameVoice.saysNames());
     note.textContent = !usesGameVoice() ? '' : {
       loading: '⏳ La voix du jeu se prépare. En attendant, c’est la voix de l’appareil qui parle.',
       ready: '✅ La voix du jeu est prête (voix de synthèse, créée par l’ordinateur).',
@@ -2278,17 +2289,18 @@ function enterStep() {
   const hintBox = el.querySelector('.hint-box');
   const whyBtn = el.querySelector('.why-btn');
   const explainBox = el.querySelector('.explain');
-  const say = (t) => { bubbleText.textContent = t; restart(bubble, 'bump'); };
+  let spoken = ''; // ce que redit le bouton « Écouter » (parfois plus clair que le texte de la bulle)
+  const say = (t, oral = t) => { bubbleText.textContent = t; spoken = oral; restart(bubble, 'bump'); };
   const instr = T.instruction(q);
   say(instr);
   RUN.greeted = true;
   setTimeout(() => speak(instr), 300);
 
-  el.querySelector('.say').addEventListener('click', () => speak(bubbleText.textContent));
+  el.querySelector('.say').addEventListener('click', () => speak(spoken));
   hintBtn.addEventListener('click', () => {
     const hi = T.hint(q);
     profMood(el, 'think', 4000);
-    say(hi.show);
+    say(hi.show, hi.say);
     speak(hi.say || hi.show);
     if (hi.html) { hintBox.innerHTML = hi.html; hintBox.classList.remove('hidden'); restart(hintBox, 'bump'); }
   });
@@ -2301,7 +2313,7 @@ function enterStep() {
     restart(explainBox, 'bump');
     whyBtn.classList.add('hidden');
     profMood(el, 'think', 0);
-    say(ex.show);
+    say(ex.show, ex.say);
     speak(ex.say);
     explainBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     explainBox.querySelector('.got-it').addEventListener('click', () => {
@@ -2320,7 +2332,7 @@ function enterStep() {
       explainBox.classList.add('hidden');
       explainBox.innerHTML = '';
     },
-    fail(msg, wrong) {
+    fail(msg, wrong, oral) {
       if (step.solved) return;
       step.mistakes++;
       RUN.streak = 0;
@@ -2328,7 +2340,7 @@ function enterStep() {
       SFX.bad();
       boatMood('oops');
       profMood(el, 'oops');
-      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(OOPS));
+      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(OOPS), msg && oral);
       hintBtn.classList.remove('hidden');
       if (T.explain && wrong !== undefined) {
         step.lastWrong = wrong;

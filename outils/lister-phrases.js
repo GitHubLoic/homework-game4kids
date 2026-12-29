@@ -1,0 +1,142 @@
+// Écrit la liste de tout ce que les professeurs peuvent dire, puis vérifie qu'il ne manque rien.
+// Usage : node outils/lister-phrases.js <adresse du jeu> <fichier de sortie>   (demande Playwright)
+const { chromium } = require('playwright');
+const fs = require('fs');
+
+function lister() {
+  const list = new Map();
+  const put = (text, end) => { const k = GameVoice.key(text, end); if (!list.has(k)) list.set(k, GameVoice.forEar(text.replace(/[«»]/g, '').replace(/[^\p{L}\p{N}\s.,!?'’:-]/gu, '').replace(/\s+/g, ' ').trim())); };
+  const all = (...texts) => texts.forEach((t) => GameVoice.sentences(t.replace(/[«»]/g, '')).forEach((s) => put(s, GameVoice.endOf(s)))); // phrases entières
+  const mid = (...texts) => texts.forEach((t) => put(`${t},`, ',')); // milieu de phrase
+  const fin = (...texts) => texts.forEach((t) => put(`${t}.`, '.')); // fin de phrase
+  const ask = (...texts) => texts.forEach((t) => put(`${t} ?`, '?')); // fin de question
+  const upTo = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+
+  // Nombres : de 0 à 99, et les centaines
+  upTo(0, 99).forEach((n) => { mid(`${n}`); fin(`${n}`); ask(`${n}`); });
+  upTo(1, 9).forEach((c) => { const x = c === 1 ? 'cent' : `${numberWords(c)} cent`; mid(x); [`${c * 100}`].forEach((n) => { mid(n); fin(n); ask(n); }); });
+  upTo(0, 10).forEach((n) => {
+    mid(`c'est ${plural(n, 'dizaine')}`, plural(n, 'dizaine'), `a ${plural(n, 'dizaine')}`, `il faut ${plural(n, 'barre')} de dix`, plural(n, 'barre'), `${plural(n, 'barre')} de dix`, `et ${plural(n, 'cube')}`);
+    fin(`${plural(n, 'barre')} de dix`, plural(n, 'cube'), `et ${plural(n, 'unité')}`, `et ${plural(n, 'cube')}`, `en a ${n}`, `et ${n}`, `et j'avance de ${n}`, `Les deux nombres ont ${plural(n, 'dizaine')}`);
+    mid(`et ${plural(n, 'unité')}`, `et j'avance de ${n}`, `et je recule de ${n}`);
+    if (n) { mid(`c'est ${plural(n, 'centaine')}`, `il faut ${plural(n, 'plaque')} de cent`); fin(`ça fait ${plural(n, 'centaine')}`); }
+  });
+  [...upTo(0, 10), 20, 30, 40].forEach((n) => ['plus', 'moins'].forEach((op) => { mid(`${op} ${n}`); ask(`${op} ${n}`); }));
+  upTo(1, 18).forEach((n) => fin(`et ${plural(n, 'étoile')}`));
+  mid('Toi, tu as choisi', 'Tu as choisi', 'Le bon nombre se lit', 'Pour faire', 'Dans ta cale, il y a', 'Dans ta cale, ça fait', 'ça fait', "c'est",
+    'Quelle île montre le nombre', 'Quelle île range bien le nombre', 'Combien font', 'Charge exactement', "Comment s'écrit",
+    'Le chiffre de gauche, ce sont les dizaines', 'Le chiffre de droite, ce sont les unités', 'Il reste encore', 'Je pars de', 'en comptant sur mes doigts',
+    'On calcule les dizaines avec les dizaines', 'Puis les unités avec les unités', "Le plus grand qui reste, c'est", "Le plus petit qui reste, c'est",
+    "On regarde d'abord les dizaines", 'Alors on regarde les unités', 'Donc, le nombre');
+  fin("cubes dans la cale, puis lève l'ancre !", 'est plus petit', 'est plus grand', 'attention aux dizaines !', "c'est un de trop", "c'est deux de trop", "c'est un de moins", "c'est deux de moins");
+  ask('en lettres', 'ça fait combien');
+  all('Navigue vers la bonne île !', 'Recompte doucement !', 'On passe par dix.', 'À toi de trouver le dernier !', 'Dix unités, ça fait une dizaine de plus.', 'Alors, ça fait combien ?',
+    'Attention, tu as inversé les dizaines et les unités.', 'Attention, tu as mélangé l’ordre des chiffres.', 'À gauche les centaines, au milieu les dizaines, à droite les unités.',
+    "Ce nombre s'écrit avec trois chiffres seulement. On ne colle pas les deux morceaux.", 'Pas de dizaines ni d’unités : on écrit des zéros.',
+    'Une barre vaut dix, un cube vaut un.', "Regarde d'abord les dizaines.", 'Compte les ronds avec ton doigt.',
+    'La cale est pleine !', 'La cale est pleine de dizaines !', 'Dix dizaines, ça fait une centaine !', 'Dix unités font une dizaine, et dix dizaines font une centaine !', 'Dix unités, ça fait une dizaine !',
+    '10 dizaines , 1 centaine ! Elles se sont collées en une plaque !', '10 unités , 1 dizaine… et 10 dizaines , 1 centaine !', '10 unités , 1 dizaine ! Elles se sont collées !');
+
+  // Phrases « sujet + action »
+  SUBJECTS.forEach((s) => [s.sg, `deux ${s.pl}`, `trois ${s.pl}`].forEach((x) => { mid(cap(x)); fin(x); }));
+  ACTIONS.forEach((a) => fin(a.sg, a.pl));
+  mid('La phrase parle de', "Sur ton île, c'est", 'La phrase dit', "Le premier mot, c'est", 'Juste après', "le mot qui suit, c'est", 'Toi, tu as pris', "Le bon mot, c'est", 'On dit');
+  fin('il vient plus tard');
+  ['un seul', 'deux', 'trois'].forEach((n) => all(`Dans la phrase, il y en a ${n}. Sur ton île, il y en a ${n}.`));
+  all("Sur ton île, ce n'est pas ça !", 'Une phrase commence toujours par une majuscule.', 'Il a le point : c’est la fin de la phrase !',
+    'Les deux se ressemblent, mais regarde bien les lettres en couleur : elles changent tout !');
+
+  // Mots seuls
+  const words = new Set([...WORDS.flatMap((w) => w.slice(1)), ...dailyWords(), ...HOMOPHONES.flat()]);
+  Object.entries(WORD_BANK).forEach(([w, b]) => { [w, ...b.near].forEach((x) => words.add(x)); put(`${w}.`, '~'); b.sentences.forEach(([t]) => all(t.replace('___', t.startsWith('___') ? cap(w) : w))); });
+  SUBJECTS.forEach((s) => [...s.sg.split(' '), s.pl].forEach((x) => words.add(x)));
+  ACTIONS.forEach((a) => `${a.sg} ${a.pl}`.split(' ').forEach((x) => words.add(x)));
+  words.forEach((w) => fin(w));
+
+  // Singulier / pluriel
+  const same = [...NOUNS.map((n) => n.sg), ...SUBJECTS.map((s) => s.sg.split(' ').pop()), ...ACTIONS.flatMap((a) => { const [v, ...rest] = a.sg.split(' '); return [v, rest.join(' ')]; })];
+  same.forEach((x) => mid(x));
+  all("Les indices, ce sont les morceaux qui changent.");
+  fin("c'est pareil au singulier et au pluriel : ce n'est pas un indice");
+  const sgD = ['un', 'le', 'une', 'la']; const plD = ['des', 'les', 'deux', 'trois'];
+  sgD.forEach((d) => { all(`${d}, c'est un petit mot du singulier : il n’y en a qu’un.`); [2, 3].forEach((n) => all(clueSay({ plural: false, pieces: [{ t: d, kind: 'det' }, ...Array(n - 1).fill({ t: '' })] }))); });
+  plD.forEach((d) => { all(`${d}, c'est un petit mot du pluriel : il y en a plusieurs.`); ['s', 'x'].forEach((f) => [[], [{ t: 'nt', kind: 'verbe' }]].forEach((v) => all(clueSay({ plural: true, pieces: [{ t: d, kind: 'det' }, { t: f, kind: 'fin' }, ...v] })))); });
+  ['s', 'x'].forEach((f) => ['', ', et le verbe prend n t'].forEach((v) => all(`Au pluriel, le nom prend un ${f} à la fin${v}.`)));
+  [2, 3].forEach((n) => all(`Oui, c’est le pluriel ! Qu’est-ce qui te le dit ? Touche les ${n} indices.`));
+  all('Oui, c’est le singulier ! Qu’est-ce qui te le dit ? Touche l’indice.', 'Maintenant, touche les indices dans les mots', 'Non, il n’y en a qu’un seul ! Regarde bien', 'Non, il y en a plusieurs ! Regarde bien', 'Ce morceau-là ne change pas entre un et plusieurs. Cherche ailleurs !');
+
+  // Nature des mots
+  GRAMMAR_SENTENCES.map(parseGrammar).forEach((words) => {
+    words.forEach((w, i) => all(`Oui ! ${wordNature(words, i)}`));
+    ['d', 'n', 'v'].forEach((k) => { const same = words.filter((w) => w.k === k); if (same.length > 1) all(`Oui ! Les ${NATURES[k].many} sont ${same.map((w) => w.t.toLowerCase()).join(' et ')}.`); });
+  });
+  ['d', 'n', 'v'].forEach((k) => {
+    all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Non, ce n’est pas ${NATURES[k].a}. Cherche encore ! Essaie encore !`, `Trouve ${NATURES[k].one} de la phrase !`);
+    [2, 3].forEach((n) => all(`Trouve les ${n} ${NATURES[k].many} de la phrase !`));
+  });
+
+  // Consignes et indices sans nombre, encouragements, accueil, trésor
+  const { hint: H, instruction: I } = Object.fromEntries(['hint', 'instruction'].map((f) => [f, (t, q) => { const r = ROOM_TYPES[t][f](q); return r.say || r.show || r; }]));
+  ['phrase', 'mot', 'ordreMots', 'indices', 'natureMot'].forEach((t) => all(I(t, {})));
+  ['choix', 'indices'].forEach((phase) => all(H('indices', { phase })));
+  all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { small: false }));
+  [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
+  all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
+  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...OOPS, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", 'Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !', 'Tu es arrivée sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+  Object.values(PROFS).forEach((p) => all(`Je suis ${p.intro}.`));
+  WORLDS.forEach((w) => mid(`Tu as gagné ${w.rewardName}`));
+  return [...list];
+}
+
+// Tire des milliers d'exercices au hasard et relève les phrases impossibles à dire
+function verifier() {
+  const missing = new Map();
+  let count = 0;
+  const said = (t, type) => {
+    const old = GameVoice.speak; let ok = true;
+    GameVoice.speak = (x, o) => { count++; ok = !!GameVoice.plan(x, o); if (!ok) missing.set(x, type); return {}; };
+    speak(t); GameVoice.speak = old;
+  };
+  S.voice = true; S.profVoices = {};
+  ['CP', 'CE1'].forEach((level) => {
+    S.ped = presetFor(level);
+    Object.entries(ROOM_TYPES).forEach(([type, T]) => {
+      for (let n = 0; n < 1200; n++) {
+        const q = T.make(level);
+        said(T.instruction(q), type);
+        if (type === 'indices') q.phase = pick(['choix', 'indices']);
+        const hi = T.hint(q); said(hi.say || hi.show, type);
+        const d = () => rand(0, 9);
+        const wrongs = {
+          phrase: () => q.distractors, ordreMots: () => q.words.map((_, pos) => ({ pos, w: pick(q.words) })),
+          indices: () => q.items.flatMap((g) => { said(clueSay(g), type); return [{ g }, ...g.pieces.filter((p) => !p.clue).map((piece) => ({ g, piece }))]; }),
+          trouveNature: () => q.items.map((g) => ({ g, i: rand(0, g.words.length - 1) })), natureMot: () => q.items.map((g) => ({ g, k: pick(['d', 'n', 'v']) })),
+          coffre: () => [{ d: d(), u: d() }], coffre100: () => [{ c: d(), d: d(), u: d() }], ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
+        }[type] || (() => q.options.filter((o) => o !== q.answer && o !== q.n && o !== q.ans && o !== q.word));
+        wrongs().forEach((w) => said(T.explain(q, w).say, type));
+      }
+    });
+  });
+  return { count, missing: [...missing] };
+}
+
+(async () => {
+  const [url, out] = process.argv.slice(2);
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto(url);
+  const list = await page.evaluate(lister);
+  const files = await page.evaluate((ks) => ks.map((k) => GameVoice.file(k)), list.map(([k]) => k));
+  if (new Set(files).size !== files.length) throw new Error('deux phrases ont le même nom de fichier');
+  fs.writeFileSync(out, JSON.stringify(list.map(([cle, texte], i) => ({ cle, texte, fichier: files[i] })), null, 1));
+  console.log(`${list.length} enregistrements, ${list.reduce((n, [, t]) => n + t.length, 0)} lettres`);
+  await page.route('**/assets/voix/phrases.json', (r) => r.fulfill({ json: list.map(([k]) => k) }));
+  await page.route('**/voix/etat', (r) => r.fulfill({ status: 404 }));
+  await page.reload();
+  await page.evaluate(() => GameVoice.load());
+  const { count, missing } = await page.evaluate(verifier);
+  console.log(`${count} phrases essayées, ${missing.length} impossibles à dire`);
+  missing.slice(0, 40).forEach(([t, type]) => console.log(`  ${type} : ${t}`));
+  await browser.close();
+  process.exitCode = missing.length ? 1 : 0;
+})();

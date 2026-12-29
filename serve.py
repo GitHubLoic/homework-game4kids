@@ -2,9 +2,10 @@
 
 Comme `python3 -m http.server`, mais demande au navigateur de toujours vérifier
 s'il y a une nouvelle version des fichiers : pas de vieux jeu gardé en cache.
-Il fabrique aussi la voix des professeurs, si elle a été installée.
+Les phrases des professeurs sont déjà enregistrées dans assets/voix. Si la voix est installée,
+il fabrique en plus ce qui n'est pas enregistré (le prénom, les mots ajoutés par le parent).
 
-Installer la voix (une seule fois, environ 400 Mo) : python3 serve.py --installer-voix
+Installer la voix (facultatif, une seule fois, environ 400 Mo) : python3 serve.py --installer-voix
 Lancer : python3 serve.py   (puis ouvrir http://<adresse-du-mac>:8765 sur le téléphone)
 """
 import collections
@@ -149,7 +150,7 @@ if __name__ == '__main__':
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8765
     JeuHandler.voix = Voix()
     if JeuHandler.voix.etat == 'absente':
-        print('Voix des professeurs non installées : python3 serve.py --installer-voix', flush=True)
+        print('Pour que les professeurs disent aussi le prénom : python3 serve.py --installer-voix', flush=True)
     print(f'Le jeu est prêt : http://localhost:{port}', flush=True)
     try:
         http.server.ThreadingHTTPServer(('', port), JeuHandler).serve_forever()
