@@ -403,3 +403,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
   .learning-settings .seg button { font-size: 14px; padding: 8px 2px; }
   .learning-settings .seg-btn { white-space: normal; }
 }
+
+.voice-state { margin: 8px 0 0; font-size: 14px; color: #4e737d; }
+.voice-state:empty { display: none; }

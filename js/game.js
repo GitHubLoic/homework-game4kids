@@ -32,6 +32,9 @@ S.ped = (() => {
   return Object.assign(base, saved, { freq: Object.assign(base.freq, saved.freq) });
 })();
 
+// Arrivée de la voix du jeu : chaque professeur l'essaie une fois, même si une voix du système était choisie avant
+if (!S.gameVoiceSeen) { S.profVoices = {}; S.gameVoiceSeen = true; save(); }
+
 // ================= Outils =================
 const rand = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
@@ -127,21 +130,35 @@ function unlockAudio() {
 }
 ['touchend', 'pointerup', 'keydown'].forEach((t) => addEventListener(t, unlockAudio, true));
 
-// ================= Voix (synthèse vocale du navigateur) =================
+// ================= Voix (voix du jeu, sinon synthèse vocale du navigateur) =================
+// La voix du jeu (js/voix.js) sert par défaut ; un parent peut préférer une voix du système.
+const usesGameVoice = () => !S.profVoices[S.prof];
+const gameVoiceReady = () => usesGameVoice() && GameVoice.state() === 'ready';
+function loadGameVoice(opts) {
+  const saving = navigator.connection && navigator.connection.saveData;
+  if (S.voice && usesGameVoice() && (!saving || opts)) GameVoice.load(opts);
+}
 function canSpeak() {
-  return S.voice && 'speechSynthesis' in window;
+  return S.voice && ('speechSynthesis' in window || gameVoiceReady());
+}
+function stopSpeaking() {
+  GameVoice.cancel();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
 
 function speak(text, { queue = false, rate = 0.9, force = false } = {}) {
   if (!force && !canSpeak()) return null;
-  if (!('speechSynthesis' in window)) return null;
   try {
+    const natural = gameVoiceReady();
+    if (!natural && !('speechSynthesis' in window)) return null;
     // Safari (iPhone) perd parfois la phrase si on annule pour rien juste avant
-    const busy = speechSynthesis.speaking || speechSynthesis.pending;
+    const busy = 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending);
     if (!queue && busy) speechSynthesis.cancel();
     let clean = text.replace(/[^\p{L}\p{N}\s.,!?'’:-]/gu, '').trim();
     if (S.name && S.nameSay) clean = clean.replace(new RegExp(`(^|[^\\p{L}])${S.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), `$1${S.nameSay}`);
     if (!clean) return null;
+    if (natural) return GameVoice.speak(clean, curProf().voice.game, rate, queue);
+    if (!queue) GameVoice.cancel();
     const u = new SpeechSynthesisUtterance(clean);
     u.lang = 'fr-FR';
     const { voice } = curProf();
@@ -1860,7 +1877,7 @@ function renderHome() {
       <fieldset class="setup-section learning-settings"></fieldset>
       <fieldset class="setup-section crew-settings"><legend>${nauticalIcon('star')} Ton compagnon d’aventure</legend>
         <div class="prof-pick">${Object.entries(PROFS).map(([id, p]) => `<button class="prof-card ${S.prof === id ? 'sel' : ''}" data-id="${id}"><span class="prof-mini">${profSVG('idle', id)}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join('')}</div>
-        <details class="voice-settings"><summary>Choisir la voix du professeur</summary><div class="voice-pick"><select id="voice-name" aria-label="Voix du professeur"></select><button class="seg-btn test-voice" type="button">▶ Écouter</button></div></details>
+        <details class="voice-settings"><summary>Choisir la voix du professeur</summary><div class="voice-pick"><select id="voice-name" aria-label="Voix du professeur"></select><button class="seg-btn test-voice" type="button">▶ Écouter</button></div><p class="voice-state" role="status"></p></details>
       </fieldset>
       <fieldset class="setup-section sound-settings"><legend>${nauticalIcon('sound')} Le son à ta façon</legend>
         <div class="field"><span>Les bruitages</span>${seg('sound', [[true, 'Avec'], [false, 'Sans']])}</div>
@@ -1890,6 +1907,7 @@ function renderHome() {
     const raw = b.dataset.v;
     S[key] = raw === 'true' ? true : raw === 'false' ? false : raw;
     save(); SFX.click();
+    if (key === 'voice') { if (S.voice) loadGameVoice(); else stopSpeaking(); }
     g.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
   })));
   renderPedagogy(app.querySelector('.learning-settings'));
@@ -1899,19 +1917,36 @@ function renderHome() {
   const helloProf = () => speak(`Bonjour ${S.name || ''} ! Je suis ${curProf().intro}.`);
   const fillVoices = () => {
     const voices = frenchVoices();
-    const cur = voiceFor(S.prof);
-    voiceSel.innerHTML = voices.length
-      ? voices.map((v) => `<option value="${esc(v.name)}" ${v === cur ? 'selected' : ''}>${esc(v.name.replace(/ \(français.*\)$/, ''))}${v.lang.toLowerCase() === 'fr-ca' ? ' 🇨🇦' : ''}</option>`).join('')
-      : '<option>Aucune voix française trouvée</option>';
+    const cur = S.profVoices[S.prof];
+    voiceSel.innerHTML = '<option value="">⭐ Voix du jeu (naturelle)</option>'
+      + voices.map((v) => `<option value="${esc(v.name)}" ${v.name === cur ? 'selected' : ''}>${esc(v.name.replace(/ \(français.*\)$/, ''))}${v.lang.toLowerCase() === 'fr-ca' ? ' 🇨🇦' : ''}</option>`).join('');
+    paintVoiceState();
   };
+  const paintVoiceState = () => {
+    const note = app.querySelector('.voice-state');
+    if (!note) return;
+    note.textContent = !usesGameVoice() ? '' : {
+      loading: '⏳ La voix du jeu se prépare. En attendant, c’est la voix de l’appareil qui parle.',
+      ready: '✅ La voix du jeu est prête.',
+      slow: 'ℹ️ Cet appareil est trop lent pour la voix du jeu : la voix de l’appareil la remplace.',
+      failed: 'ℹ️ La voix du jeu n’a pas pu se charger : la voix de l’appareil la remplace. Appuie sur Écouter pour réessayer.',
+      off: 'ℹ️ La voix du jeu n’est pas encore chargée. Appuie sur Écouter pour la charger.',
+    }[GameVoice.state()];
+  };
+  GameVoice.watch(paintVoiceState);
   fillVoices();
   if ('speechSynthesis' in window) speechSynthesis.addEventListener('voiceschanged', fillVoices);
   voiceSel.addEventListener('change', () => {
-    S.profVoices[S.prof] = voiceSel.value; save();
+    if (voiceSel.value) S.profVoices[S.prof] = voiceSel.value; else delete S.profVoices[S.prof];
+    save();
+    stopSpeaking();
+    loadGameVoice({ retry: true });
+    paintVoiceState();
     helloProf();
   });
   app.querySelector('.test-voice').addEventListener('click', () => {
     if (!S.voice) { S.voice = true; save(); renderHome(); }
+    loadGameVoice({ retry: GameVoice.state() !== 'slow' });
     helloProf();
   });
   // Test du son : joue un bruitage et fait parler le prof, puis dit ce qui a marché (utile sur iPhone)
@@ -1929,7 +1964,7 @@ function renderHome() {
     });
     lines.push('ℹ️ Rien entendu sur iPhone ? Désactive le mode silencieux.');
     if (!S.sound || !S.voice) lines.push(`ℹ️ Dans le jeu : bruitages ${S.sound ? 'oui' : 'NON'}, voix ${S.voice ? 'oui' : 'NON'}`);
-    if (!('speechSynthesis' in window)) {
+    if (!('speechSynthesis' in window) && !gameVoiceReady()) {
       lines.push('🗣️ Voix : pas prise en charge par ce navigateur');
       show();
       return;
@@ -1937,14 +1972,15 @@ function renderHome() {
     let started = false;
     attempt('Voix', () => {
       const v = voiceFor(S.prof);
-      lines.push(`🗣️ Voix : ${frenchVoices().length} voix françaises (${speechSynthesis.getVoices().length} en tout), choisie : ${v ? v.name : 'celle par défaut'}`);
+      lines.push(gameVoiceReady() ? '🗣️ Voix : voix du jeu (naturelle)'
+        : `🗣️ Voix : ${frenchVoices().length} voix françaises (${speechSynthesis.getVoices().length} en tout), choisie : ${v ? v.name : 'celle par défaut'}`);
       const u = speak(`Bonjour ${S.name || ''} ! Tu m'entends bien ?`, { force: true });
       if (!u) { lines.push('❌ La phrase n’a pas pu être créée'); return; }
       u.onstart = () => { started = true; lines.push('✅ La voix parle'); show(); };
       u.onerror = (e) => { lines.push(`❌ Erreur de la voix : ${e.error}`); show(); };
     });
     setTimeout(() => {
-      if (!started) lines.push(`⚠️ La voix ne démarre pas (speaking=${speechSynthesis.speaking}, pending=${speechSynthesis.pending})`);
+      if (!started) lines.push(`⚠️ La voix ne démarre pas (voix du jeu : ${GameVoice.state()})`);
       if (x && x.state !== 'running') lines.push(`⚠️ Bruitages toujours bloqués (${x.state})`);
       show();
     }, 2500);
@@ -2125,7 +2161,7 @@ function startWorld(w) {
   soundBtn.addEventListener('click', () => {
     const on = !(S.sound || S.voice);
     S.sound = on; S.voice = on; save(); paintSound();
-    if (!on && 'speechSynthesis' in window) speechSynthesis.cancel();
+    if (on) loadGameVoice(); else stopSpeaking();
     SFX.click();
   });
   document.getElementById('btn-map').addEventListener('click', confirmQuit);
@@ -2183,7 +2219,7 @@ function confirmQuit() {
   ov.querySelector('.stay').addEventListener('click', () => ov.remove());
   ov.querySelector('.leave').addEventListener('click', () => {
     ov.remove();
-    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    stopSpeaking();
     RUN = null;
     renderMap();
   });
@@ -2422,3 +2458,4 @@ function renderTreasure() {
 // ================= Démarrage =================
 installArtwork();
 renderHome();
+loadGameVoice();

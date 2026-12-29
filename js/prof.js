@@ -3,26 +3,27 @@
 // Les illustrations partagent les mêmes contours et les mêmes états visuels.
 
 // voice.prefer : noms de voix du système essayés dans l'ordre ; rate/pitch donnent le caractère
+// voice : réglages de la voix du système ; voice.game : voix du jeu (sid 0 = Jessica, 1 = Pierre)
 const PROFS = {
   carapace: {
     name: 'Pr. Carapace', intro: 'la Professeure Carapace', desc: 'Tortue sage et douce',
     catch: 'Doucement mais sûrement, bravo !',
-    voice: { prefer: ['Audrey', 'Aurélie', 'Marie', 'Amélie', 'Grandma'], rate: 0.9, pitch: 0.92 },
+    voice: { prefer: ['Audrey', 'Aurélie', 'Marie', 'Amélie', 'Grandma'], rate: 0.9, pitch: 0.92, game: { sid: 0, pitch: 0.94, speed: 0.96 } },
   },
   hulotte: {
     name: 'Pr. Hulotte', intro: 'la Professeure Hulotte', desc: 'Chouette savante',
     catch: 'Hou hou, quelle intelligence !',
-    voice: { prefer: ['Aurélie', 'Marie', 'Audrey', 'Amélie', 'Sandy'], rate: 1.02, pitch: 1.15 },
+    voice: { prefer: ['Aurélie', 'Marie', 'Audrey', 'Amélie', 'Sandy'], rate: 1.02, pitch: 1.15, game: { sid: 0, pitch: 1.07, speed: 1.02 } },
   },
   bulle: {
     name: 'Pr. Bulle', intro: 'le Professeur Bulle', desc: 'Poulpe inventeur',
     catch: 'Bulle-tastique !',
-    voice: { prefer: ['Thomas', 'Henri', 'Google'], rate: 1, pitch: 1.1 },
+    voice: { prefer: ['Thomas', 'Henri', 'Google'], rate: 1, pitch: 1.1, game: { sid: 1, pitch: 1.06, speed: 1 } },
   },
   zigzag: {
     name: 'Pr. Zigzag', intro: 'le Professeur Zigzag', desc: 'Savant farfelu',
     catch: 'Eurêka ! Génialissime !',
-    voice: { prefer: ['Grandpa', 'Jacques', 'Thomas'], rate: 1.05, pitch: 0.95 },
+    voice: { prefer: ['Grandpa', 'Jacques', 'Thomas'], rate: 1.05, pitch: 0.95, game: { sid: 1, pitch: 0.94, speed: 1.05 } },
   },
 };
 
