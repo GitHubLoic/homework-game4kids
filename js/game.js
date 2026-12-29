@@ -822,7 +822,7 @@ const NATURES = {
   n: { one: 'le nom commun', many: 'noms communs', label: 'Nom commun', eg: 'chat, école…', a: 'un nom commun', cls: 'nom' },
   v: { one: 'le verbe', many: 'verbes', label: 'Verbe', eg: 'manger, courir…', a: 'un verbe', cls: 'verbe' },
   a: { a: 'un adjectif', why: 'il dit comment est le nom.' },
-  p: { a: 'un nom propre', why: 'c’est le nom d’une seule personne, avec une majuscule.' },
+  p: { a: 'un nom propre avec une majuscule', why: 'c’est le nom d’une seule personne.' }, // « avec » juste après : sinon la voix avale la fin de « propre »
   r: { a: 'un pronom', why: 'il dit qui fait l’action, sans la nommer.' },
   o: { a: 'un mot invariable', why: 'il s’écrit toujours pareil.' },
 };
