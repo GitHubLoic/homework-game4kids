@@ -170,7 +170,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 .marine-voyage .island.rocky::after { content: '↻'; font-family: var(--font-ui); font-size: 24px; color: #ae6d5f; background: #fff1db; border: 1px solid #c4a49b; border-radius: 50%; width: 30px; height: 30px; bottom: 15px; }
 .marine-voyage .scene .who, .marine-voyage .scene .what { display: flex; justify-content: center; align-items: center; gap: 3px; }
 .marine-voyage .scene.big { gap: 14px; }
-.marine-voyage .tile, .marine-voyage .stone, .marine-voyage .piece.tappable { background: linear-gradient(#fffdf0, #fff1cd); border: 2px solid #af925d; color: #284959; box-shadow: inset 0 2px #fff, 0 4px #b6a071; border-radius: 14px; }
+.marine-voyage .tile, .marine-voyage .stone, .marine-voyage .piece.tappable:not(.found) { background: linear-gradient(#fffdf0, #fff1cd); border: 2px solid #af925d; color: #284959; box-shadow: inset 0 2px #fff, 0 4px #b6a071; border-radius: 14px; }
 .marine-voyage .tile.used { opacity: .35; }
 .marine-voyage .slot { background: #eef3e8; border: 2px dashed #b4c6b1; box-shadow: none; border-radius: 13px; color: #315569; }
 .marine-voyage .slot.filled { border-style: solid; border-color: #caa25e; background: #fff1cf; }

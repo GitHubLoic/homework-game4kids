@@ -758,6 +758,99 @@ function explainWord(right, wrong, fmt = (w) => w) {
 const piecesHTML = (pieces) => pieces.reduce((acc, p, i) => acc + (i && !p.glue ? ' ' : '')
   + (p.clue ? `<mark class="k-${p.kind}">${esc(p.t)}</mark>` : esc(p.t)), '');
 
+// ================= Nature des mots =================
+const NATURES = {
+  d: { one: 'le déterminant', many: 'déterminants', label: 'Déterminant', eg: 'le, une, mes…', a: 'un déterminant', cls: 'det' },
+  n: { one: 'le nom commun', many: 'noms communs', label: 'Nom commun', eg: 'chat, école…', a: 'un nom commun', cls: 'nom' },
+  v: { one: 'le verbe', many: 'verbes', label: 'Verbe', eg: 'manger, courir…', a: 'un verbe', cls: 'verbe' },
+  a: { a: 'un adjectif', why: 'il dit comment est le nom.' },
+  p: { a: 'un nom propre', why: 'c’est le nom d’une seule personne, avec une majuscule.' },
+  r: { a: 'un pronom', why: 'il dit qui fait l’action, sans la nommer.' },
+  o: { a: 'un mot invariable', why: 'il s’écrit toujours pareil.' },
+};
+const NATURE_TIPS = {
+  d: 'Le déterminant est un petit mot placé devant le nom : le, la, un, une, des, mon, ses…',
+  n: 'Le nom commun désigne une personne, un animal ou une chose. On peut mettre « un », « une » ou « des » devant.',
+  v: 'Le verbe dit souvent ce qu’on fait. On peut mettre « ne » et « pas » autour de lui.',
+};
+
+function parseGrammar(line) {
+  return line.split(' ').map((tok, i, all) => {
+    const [t, tag] = tok.split('/');
+    const [k, inf] = tag.split(':');
+    return { t, k, inf, glue: i > 0 && all[i - 1].split('/')[0].endsWith('’') };
+  });
+}
+
+// Trois phrases différentes ; les trois natures reviennent, sans ordre devinable
+function grammarItems() {
+  const kinds = shuffle(['d', 'n', 'v', pick(['d', 'n', 'v'])]);
+  return shuffle(GRAMMAR_SENTENCES).slice(0, 3).map((line, i) => {
+    const words = parseGrammar(line);
+    const target = pick(words.map((w, j) => (w.k === kinds[i] ? j : -1)).filter((j) => j >= 0));
+    return { words, kind: kinds[i], target };
+  });
+}
+
+// La preuve : pourquoi ce mot a cette nature dans cette phrase
+function natureWhy(words, i) {
+  const w = words[i];
+  const t = w.t.toLowerCase();
+  if (w.k === 'v') {
+    const neg = /^[aeiouyéèêâîh]/i.test(t) ? `n’${t} pas` : `ne ${t} pas`;
+    return `c’est le verbe « ${w.inf} ». On peut dire « ${neg} ».`;
+  }
+  if (w.k === 'n') {
+    const det = words.slice(0, i).filter((x) => x.k === 'd').pop().t.toLowerCase();
+    return `il désigne une personne, un animal ou une chose. Son déterminant, c’est « ${det} ».`;
+  }
+  if (w.k === 'd') return `c’est le petit mot qui accompagne le nom « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
+  return NATURES[w.k].why;
+}
+const wordNature = (words, i) => `« ${words[i].t.toLowerCase()} », c’est ${NATURES[words[i].k].a} : ${natureWhy(words, i)}`
+  .replace(/« (\S+) », c’est un nom propre/, () => `« ${words[i].t} », c’est un nom propre`);
+
+const grammarHTML = (words, fn) => `${words.map((w, i) => (i && !w.glue ? ' ' : '') + fn(w, i)).join('')}.`;
+const natureLegend = () => `<div class="nat-legend">${['d', 'n', 'v'].map((k) => `<mark class="k-${NATURES[k].cls}">${NATURES[k].label}</mark>`).join(' ')}</div>`;
+
+// Enchaîne les phrases : carte, compteur, puis correction en couleur de toute la phrase
+function grammarRounds(body, q, api, setup) {
+  const card = h('<div class="clue-card"><span class="tri-count"></span><div class="sentence clue-text"></div><div class="clue-tap hidden"></div><div class="clue-rule hidden"></div></div>');
+  const [count, text, tap, rule] = ['.tri-count', '.clue-text', '.clue-tap', '.clue-rule'].map((c) => card.querySelector(c));
+  body.append(card);
+  const ui = { text, tap, busy: false };
+  function show() {
+    const g = q.items[q.cur];
+    ui.busy = false;
+    count.textContent = `${q.cur + 1} / ${q.items.length}`;
+    rule.classList.add('hidden');
+    tap.classList.add('hidden');
+    api.clearWhy();
+    setup.show(g, ui);
+    restart(text, 'tri-in');
+    if (q.cur > 0) { const msg = setup.ask(q); api.say(msg); speak(msg); }
+  }
+  ui.solved = async (g, msg) => {
+    ui.busy = true;
+    api.clearWhy();
+    SFX.unlock();
+    tap.classList.add('hidden');
+    text.classList.remove('pieces');
+    text.innerHTML = grammarHTML(g.words, (w) => (NATURES[w.k].cls ? `<mark class="k-${NATURES[w.k].cls}">${esc(w.t)}</mark>` : esc(w.t)));
+    rule.innerHTML = `✨ ${esc(msg)}${natureLegend()}`;
+    rule.classList.remove('hidden');
+    restart(rule, 'tri-in');
+    speak(msg);
+    await sleep(4200);
+    if (!card.isConnected) return; // l'enfant est retourné à la carte
+    if (q.cur === q.items.length - 1) { api.success(); return; }
+    q.cur++;
+    show();
+  };
+  show();
+  return ui;
+}
+
 // ================= Types d'étapes =================
 const ROOM_TYPES = {
   // 📖 Lire une phrase et trouver l'île qui l'illustre
@@ -1043,6 +1136,115 @@ const ROOM_TYPES = {
 
       body.append(card, row);
       showItem();
+    },
+  },
+
+  // 📖 Nature des mots : « trouve le verbe » dans la phrase (CE1)
+  trouveNature: {
+    subject: 'lecture',
+    make: () => ({ cur: 0, items: grammarItems() }),
+    instruction(q) {
+      const g = q.items[q.cur];
+      const n = g.words.filter((w) => w.k === g.kind).length;
+      return n > 1 ? `Trouve les ${n} ${NATURES[g.kind].many} de la phrase !` : `Trouve ${NATURES[g.kind].one} de la phrase !`;
+    },
+    hint: (q) => ({ show: NATURE_TIPS[q.items[q.cur].kind] }),
+    explain(q, { g, i }) {
+      const why = wordNature(g.words, i);
+      return {
+        show: `On cherche ${NATURES[g.kind].a} 👇`,
+        html: `<p class="ex-nature">${esc(why)}</p><p class="ex-note">${esc(NATURE_TIPS[g.kind])}</p>`,
+        say: `${why} Toi, tu cherches ${NATURES[g.kind].a}. ${NATURE_TIPS[g.kind]}`,
+      };
+    },
+    render(body, q, api) {
+      const T = ROOM_TYPES.trouveNature;
+      grammarRounds(body, q, api, {
+        ask: T.instruction,
+        show(g, ui) {
+          const all = g.words.map((w, i) => (w.k === g.kind ? i : -1)).filter((i) => i >= 0);
+          let left = all.length;
+          ui.text.classList.add('pieces');
+          ui.text.innerHTML = grammarHTML(g.words, (w, i) => `<button class="piece tappable" style="--i:${i}" data-i="${i}">${esc(w.t)}</button>`);
+          ui.text.querySelectorAll('.piece').forEach((b) => b.addEventListener('click', () => {
+            if (ui.busy || b.classList.contains('found')) return;
+            const i = Number(b.dataset.i);
+            if (g.words[i].k !== g.kind) {
+              restart(b, 'shake');
+              api.fail(`Non, « ${g.words[i].t} » n’est pas ${NATURES[g.kind].a}. Cherche encore !`, { g, i });
+              return;
+            }
+            b.classList.remove('tappable');
+            b.classList.add('found', `k-${NATURES[g.kind].cls}`);
+            left--;
+            if (left) {
+              SFX.pop();
+              ui.tap.textContent = `✅ Oui ! Encore ${left} à trouver 🔍`;
+              ui.tap.classList.remove('hidden');
+              restart(ui.tap, 'bump');
+              return;
+            }
+            ui.solved(g, all.length > 1
+              ? `Oui ! Les ${NATURES[g.kind].many} sont ${all.map((j) => `« ${g.words[j].t.toLowerCase()} »`).join(' et ')}.`
+              : `Oui ! ${wordNature(g.words, i)}`);
+          }));
+        },
+      });
+    },
+  },
+
+  // 📖 Nature des mots : « quelle est la nature du mot souligné ? » (CE1)
+  natureMot: {
+    subject: 'lecture',
+    make: () => ({ cur: 0, items: grammarItems() }),
+    instruction: () => 'Quelle est la nature du mot souligné ? Choisis l’île !',
+    hint: (q) => {
+      const g = q.items[q.cur];
+      return {
+        show: `Pose-toi ces questions pour « ${g.words[g.target].t} » 👇`,
+        say: 'Est-ce que je peux mettre ne et pas autour ? C’est un verbe. Est-ce que c’est une personne, un animal ou une chose ? C’est un nom commun. Est-ce un petit mot devant un nom ? C’est un déterminant.',
+        html: `<div class="nat-help"><span>« ne … pas » autour ?</span><mark class="k-verbe">Verbe</mark>
+          <span>Une personne, un animal, une chose ?</span><mark class="k-nom">Nom commun</mark>
+          <span>Un petit mot devant le nom ?</span><mark class="k-det">Déterminant</mark></div>`,
+      };
+    },
+    explain(q, { g, k }) {
+      const why = wordNature(g.words, g.target);
+      return {
+        show: `Regarde bien le mot « ${g.words[g.target].t} » 👇`,
+        html: `<p class="ex-nature">${esc(why)}</p><p class="ex-note">Tu as choisi « ${NATURES[k].label} ». ${esc(NATURE_TIPS[k])}</p>`,
+        say: `${why} Tu as choisi ${NATURES[k].label}. ${NATURE_TIPS[k]}`,
+      };
+    },
+    render(body, q, api) {
+      const row = islandsRow(3);
+      const ui = grammarRounds(body, q, api, {
+        ask: ROOM_TYPES.natureMot.instruction,
+        show(g, { text }) {
+          text.innerHTML = grammarHTML(g.words, (w, i) => (i === g.target ? `<u class="nat-target">${esc(w.t)}</u>` : esc(w.t)));
+          row.classList.remove('faded');
+          row.querySelectorAll('.island').forEach((x) => x.classList.remove('chosen-ok'));
+        },
+      });
+      ['d', 'n', 'v'].forEach((k, i) => {
+        const isle = islandEl(`<div class="tri-label"><b>${NATURES[k].label}</b><small>${NATURES[k].eg}</small></div>`, i);
+        isle.classList.add('tri-isle');
+        isle.setAttribute('aria-label', NATURES[k].label);
+        isle.addEventListener('click', () => {
+          if (ui.busy) return;
+          const g = q.items[q.cur];
+          if (k !== g.kind) {
+            restart(isle, 'shake');
+            api.fail(`Non, « ${g.words[g.target].t} » n’est pas ${NATURES[k].a}. Essaie encore !`, { g, k });
+            return;
+          }
+          isle.classList.add('chosen-ok');
+          row.classList.add('faded');
+          ui.solved(g, `Oui ! ${wordNature(g.words, g.target)}`);
+        });
+        row.append(isle);
+      });
+      body.append(row);
     },
   },
 
@@ -1477,9 +1679,10 @@ function drawer(types) {
 }
 
 const PLURAL_TYPES = ['indices'];
+const GRAMMAR_TYPES = ['trouveNature', 'natureMot'];
 
 function buildSequence(mode, count) {
-  const r = drawer(S.level === 'CE1' ? READING_TYPES.concat(PLURAL_TYPES) : READING_TYPES);
+  const r = drawer(S.level === 'CE1' ? READING_TYPES.concat(PLURAL_TYPES, GRAMMAR_TYPES) : READING_TYPES);
   const m = drawer(S.level === 'CE1' ? MATHS_TYPES.concat(HUNDRED_TYPES) : MATHS_TYPES);
   const seq = Array.from({ length: count }, (_, i) => {
     if (mode === 'lecture') return r();
@@ -1487,14 +1690,18 @@ function buildSequence(mode, count) {
     return i % 2 === 0 ? r() : m();
   });
   // les mots du jour reviennent à chaque voyage
-  if (!dailyWords().length) return seq;
-  if (mode === 'maths') seq[2] = pick(DAILY_TYPES);
-  else if (mode === 'lecture') { seq[0] = 'ecouteMot'; seq[2] = 'phraseTrou'; seq[4] = pick(DAILY_TYPES); }
-  else { seq[0] = 'ecouteMot'; seq[4] = 'phraseTrou'; }
-  // CE1 : le singulier / pluriel revient souvent
-  if (S.level === 'CE1' && mode !== 'maths') {
-    if (mode === 'lecture') seq[1] = pick(PLURAL_TYPES);
-    else if (!PLURAL_TYPES.includes(seq[2]) && Math.random() < 0.6) seq[2] = pick(PLURAL_TYPES);
+  if (dailyWords().length) {
+    if (mode === 'maths') seq[2] = pick(DAILY_TYPES);
+    else if (mode === 'lecture') { seq[0] = 'ecouteMot'; seq[2] = 'phraseTrou'; seq[4] = pick(DAILY_TYPES); }
+    else { seq[0] = 'ecouteMot'; seq[4] = 'phraseTrou'; }
+  }
+  // CE1 : la nature des mots à chaque voyage (les deux sens en mode lecture), et souvent le singulier / pluriel
+  if (S.level === 'CE1' && mode === 'lecture') {
+    seq[1] = pick(PLURAL_TYPES);
+    [seq[3], seq[5]] = shuffle(GRAMMAR_TYPES);
+  } else if (S.level === 'CE1' && mode !== 'maths') {
+    seq[2] = pick(GRAMMAR_TYPES);
+    if (Math.random() < 0.5) seq[4] = pick(PLURAL_TYPES);
   }
   return seq;
 }

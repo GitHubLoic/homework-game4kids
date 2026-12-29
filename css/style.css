@@ -900,3 +900,17 @@ mark.w-c { background: #dcfce7; color: #15803d; border-radius: 8px; padding: 0 4
 mark.w-r { background: #dbeafe; color: #1d4ed8; border-radius: 8px; padding: 0 4px; }
 .ex-nw { font-size: 20px !important; letter-spacing: 0 !important; max-width: 220px; }
 .hint-box .cdu, .explain .cdu { margin: 4px auto; }
+
+/* ---------- nature des mots ---------- */
+.piece.k-nom { background: #c2410c; }
+.clue-card mark, .hint-box mark { color: #fff; border-radius: 10px; padding: 0 .25em; }
+.clue-card mark.k-det, .hint-box mark.k-det { background: #2563eb; }
+.clue-card mark.k-nom, .hint-box mark.k-nom { background: #c2410c; }
+.clue-card mark.k-verbe, .hint-box mark.k-verbe { background: #15803d; }
+.nat-legend { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 8px; font-size: .8em; }
+.nat-target { text-decoration: underline; text-decoration-color: #e63946; text-decoration-thickness: 5px; text-underline-offset: 8px; text-decoration-skip-ink: none; }
+.nat-help { display: grid; grid-template-columns: auto auto; gap: 8px 14px; align-items: center; justify-content: center; }
+.nat-help span { text-align: right; }
+.nat-help mark { justify-self: start; }
+.ex-nature { margin: 0; }
+.marine-voyage .clue-card .clue-text { line-height: 1.8; }

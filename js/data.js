@@ -208,3 +208,37 @@ const NOUNS = [
   { sg: 'oiseau', pl: 'oiseaux', bad: 'oiseaus', g: 'm', e: '🐦' },
   { sg: 'souris', pl: 'souris', g: 'f', e: '🐭' },
 ];
+
+// --- Nature des mots (CE1) : déterminant, nom commun, verbe ---
+// Chaque mot est suivi de sa nature : d déterminant, n nom commun, v verbe (avec son infinitif),
+// a adjectif, p nom propre, r pronom, o mot invariable. Chaque nom commun a son déterminant.
+const GRAMMAR_SENTENCES = [
+  'Le/d chat/n mange/v:manger une/d souris/n',
+  'La/d maîtresse/n lit/v:lire une/d histoire/n',
+  'Mon/d frère/n range/v:ranger sa/d chambre/n',
+  'Les/d enfants/n jouent/v:jouer dans/o la/d cour/n',
+  'Un/d oiseau/n chante/v:chanter sur/o la/d branche/n',
+  'Le/d petit/a chien/n dort/v:dormir',
+  'Léo/p regarde/v:regarder les/d étoiles/n',
+  'Ma/d sœur/n dessine/v:dessiner un/d château/n',
+  'Le/d pirate/n cherche/v:chercher un/d trésor/n',
+  'Des/d poissons/n nagent/v:nager sous/o le/d bateau/n',
+  'Elle/r porte/v:porter une/d robe/n bleue/a',
+  'Le/d jardinier/n arrose/v:arroser ses/d fleurs/n',
+  'La/d tortue/n avance/v:avancer lentement/o',
+  'Nous/r chantons/v:chanter une/d chanson/n',
+  'L’/d ours/n aime/v:aimer le/d miel/n',
+  'Mon/d papa/n prépare/v:préparer un/d gâteau/n',
+  'Le/d vent/n pousse/v:pousser les/d nuages/n',
+  'Zoé/p caresse/v:caresser le/d lapin/n blanc/a',
+  'Mes/d amis/n arrivent/v:arriver demain/o',
+  'Le/d facteur/n apporte/v:apporter une/d lettre/n',
+  'La/d vieille/a sorcière/n prépare/v:préparer une/d potion/n',
+  'Tu/r fermes/v:fermer la/d porte/n',
+  'Mon/d cousin/n a/v:avoir un/d vélo/n rouge/a',
+  'La/d mer/n est/v:être calme/a',
+  'Cet/d élève/n écrit/v:écrire dans/o son/d cahier/n',
+  'Les/d pompiers/n sauvent/v:sauver le/d chaton/n',
+  'Lina/p attrape/v:attraper le/d ballon/n',
+  'Ce/d garçon/n court/v:courir vite/o',
+];

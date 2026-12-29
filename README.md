@@ -1,6 +1,6 @@
 # Les Îles Magiques
 
-Jeu éducatif en français pour le CP et le CE1 : lecture, mots du jour, singulier/pluriel, calcul et manipulation des dizaines et centaines, dans cinq univers marins.
+Jeu éducatif en français pour le CP et le CE1 : lecture, mots du jour, singulier/pluriel, nature des mots (déterminant, nom commun, verbe), calcul et manipulation des dizaines et centaines, dans cinq univers marins.
 
 ## Lancer le jeu
 
