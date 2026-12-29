@@ -867,6 +867,14 @@ function natureWhy(words, i) {
   if (w.k === 'd') return `c’est le petit mot qui accompagne un nom commun : « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
   return NATURES[w.k].why;
 }
+// Après une erreur : la preuve à observer, sans donner la réponse
+function natureClue(words, i) {
+  const w = words[i];
+  const t = w.t.toLowerCase();
+  if (w.k === 'v') return `Regarde : on peut dire « ${/^[aeiouyéèêâîh]/i.test(t) ? `n’${t} pas` : `ne ${t} pas`} ».`;
+  if (w.k === 'n') return `Regarde : il désigne une personne, un animal ou une chose, et il a un petit mot devant : « ${words.slice(0, i).filter((x) => x.k === 'd').pop().t.toLowerCase()} ».`;
+  return `Regarde : c’est un petit mot, et il accompagne un nom commun : « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
+}
 const wordNature = (words, i) => `« ${words[i].t.toLowerCase()} », c’est ${NATURES[words[i].k].a} : ${natureWhy(words, i)}`
   .replace(/« (\S+) », c’est un nom propre/, () => `« ${words[i].t} », c’est un nom propre`);
 
@@ -1124,7 +1132,8 @@ const ROOM_TYPES = {
           if (!stillHere(run)) return;
           if (g.plural !== plural) {
             restart(boatEl(), 'bonk');
-            api.fail(plural ? 'Non, il n’y en a qu’un seul ! Regarde bien 👀' : 'Non, il y en a plusieurs ! Regarde bien 👀', { g });
+            const det = g.pieces.find((p) => p.kind === 'det').t.toLowerCase();
+            api.fail(`Non ! « ${det} », c'est un petit mot du ${g.plural ? 'pluriel : il y en a plusieurs' : 'singulier : il n’y en a qu’un'}.`, { g });
             await sleep(450);
             if (stillHere(run)) await sailHome();
             return;
@@ -1232,7 +1241,7 @@ const ROOM_TYPES = {
             const i = Number(b.dataset.i);
             if (g.words[i].k !== g.kind) {
               restart(b, 'shake');
-              api.fail(`Non, « ${g.words[i].t} » n’est pas ${NATURES[g.kind].a}. Cherche encore !`, { g, i }, `Non, ce n’est pas ${NATURES[g.kind].a}. Cherche encore !`);
+              api.fail(`Non ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, { g, i });
               return;
             }
             b.classList.remove('tappable');
@@ -1296,7 +1305,7 @@ const ROOM_TYPES = {
           const g = q.items[q.cur];
           if (k !== g.kind) {
             restart(isle, 'shake');
-            api.fail(`Non, « ${g.words[g.target].t} » n’est pas ${NATURES[k].a}. Essaie encore !`, { g, k }, `Non, ce n’est pas ${NATURES[k].a}. Essaie encore !`);
+            api.fail(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, { g, k });
             return;
           }
           isle.classList.add('chosen-ok');
@@ -2306,7 +2315,7 @@ function enterStep() {
   });
 
   // « Pourquoi ? » : le prof explique la dernière erreur
-  whyBtn.addEventListener('click', () => {
+  const openWhy = () => {
     const ex = T.explain(q, step.lastWrong);
     explainBox.innerHTML = `${ex.html}<button class="btn go got-it">J’ai compris ! 👍</button>`;
     explainBox.classList.remove('hidden');
@@ -2323,7 +2332,8 @@ function enterStep() {
       say('À toi de jouer ! 💪');
       speak('À toi de jouer !');
     });
-  });
+  };
+  whyBtn.addEventListener('click', openWhy);
 
   const api = {
     say,
@@ -2332,7 +2342,7 @@ function enterStep() {
       explainBox.classList.add('hidden');
       explainBox.innerHTML = '';
     },
-    fail(msg, wrong, oral) {
+    fail(msg, wrong) {
       if (step.solved) return;
       step.mistakes++;
       RUN.streak = 0;
@@ -2340,13 +2350,19 @@ function enterStep() {
       SFX.bad();
       boatMood('oops');
       profMood(el, 'oops');
-      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(OOPS), msg && oral);
+      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(OOPS));
+      if (msg) speak(msg);
       hintBtn.classList.remove('hidden');
       if (T.explain && wrong !== undefined) {
         step.lastWrong = wrong;
         explainBox.classList.add('hidden');
         whyBtn.classList.remove('hidden');
         restart(whyBtn, 'bump');
+        // deux erreurs sur le même exercice : le professeur explique sans attendre qu'on le lui demande
+        if (step.mistakes >= 2 && !msg) {
+          const n = step.mistakes;
+          setTimeout(() => { if (!step.solved && step.mistakes === n && el.isConnected && !whyBtn.classList.contains('hidden')) openWhy(); }, 1100);
+        }
       }
     },
     success() {

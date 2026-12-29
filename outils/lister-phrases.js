@@ -30,6 +30,8 @@ function lister() {
     "On regarde d'abord les dizaines", 'Alors on regarde les unités', 'Donc, le nombre');
   fin("cubes dans la cale, puis lève l'ancre !", 'est plus petit', 'est plus grand', 'attention aux dizaines !', "c'est un de trop", "c'est deux de trop", "c'est un de moins", "c'est deux de moins");
   ask('en lettres', 'ça fait combien');
+  mid('Tu as chargé', 'Il en faut');
+  all('Ajoute des blocs. Enlève des blocs. Ajoute des cubes. Enlève des cubes.');
   all('Navigue vers la bonne île !', 'Recompte doucement !', 'On passe par dix.', 'À toi de trouver le dernier !', 'Dix unités, ça fait une dizaine de plus.', 'Alors, ça fait combien ?',
     'Attention, tu as inversé les dizaines et les unités.', 'Attention, tu as mélangé l’ordre des chiffres.', 'À gauche les centaines, au milieu les dizaines, à droite les unités.',
     "Ce nombre s'écrit avec trois chiffres seulement. On ne colle pas les deux morceaux.", 'Pas de dizaines ni d’unités : on écrit des zéros.',
@@ -63,15 +65,15 @@ function lister() {
   plD.forEach((d) => { all(`${d}, c'est un petit mot du pluriel : il y en a plusieurs.`); ['s', 'x'].forEach((f) => [[], [{ t: 'nt', kind: 'verbe' }]].forEach((v) => all(clueSay({ plural: true, pieces: [{ t: d, kind: 'det' }, { t: f, kind: 'fin' }, ...v] })))); });
   ['s', 'x'].forEach((f) => ['', ', et le verbe prend n t'].forEach((v) => all(`Au pluriel, le nom prend un ${f} à la fin${v}.`)));
   [2, 3].forEach((n) => all(`Oui, c’est le pluriel ! Qu’est-ce qui te le dit ? Touche les ${n} indices.`));
-  all('Oui, c’est le singulier ! Qu’est-ce qui te le dit ? Touche l’indice.', 'Maintenant, touche les indices dans les mots', 'Non, il n’y en a qu’un seul ! Regarde bien', 'Non, il y en a plusieurs ! Regarde bien', 'Ce morceau-là ne change pas entre un et plusieurs. Cherche ailleurs !');
+  all('Oui, c’est le singulier ! Qu’est-ce qui te le dit ? Touche l’indice.', 'Maintenant, touche les indices dans les mots', 'Ce morceau-là ne change pas entre un et plusieurs. Cherche ailleurs !');
 
   // Nature des mots
   GRAMMAR_SENTENCES.map(parseGrammar).forEach((words) => {
-    words.forEach((w, i) => all(`Oui ! ${wordNature(words, i)}`));
+    words.forEach((w, i) => { all(`Oui ! Non ! ${wordNature(words, i)}`); if ('dnv'.includes(w.k)) all(natureClue(words, i)); });
     ['d', 'n', 'v'].forEach((k) => { const same = words.filter((w) => w.k === k); if (same.length > 1) all(`Oui ! Les ${NATURES[k].many} sont ${same.map((w) => w.t.toLowerCase()).join(' et ')}.`); });
   });
   ['d', 'n', 'v'].forEach((k) => {
-    all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Non, ce n’est pas ${NATURES[k].a}. Cherche encore ! Essaie encore !`, `Trouve ${NATURES[k].one} de la phrase !`);
+    all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Non, ce n’est pas ${NATURES[k].a}.`, `Trouve ${NATURES[k].one} de la phrase !`);
     [2, 3].forEach((n) => all(`Trouve les ${n} ${NATURES[k].many} de la phrase !`));
   });
 
@@ -110,8 +112,10 @@ function verifier() {
         const wrongs = {
           phrase: () => q.distractors, ordreMots: () => q.words.map((_, pos) => ({ pos, w: pick(q.words) })),
           indices: () => q.items.flatMap((g) => { said(clueSay(g), type); return [{ g }, ...g.pieces.filter((p) => !p.clue).map((piece) => ({ g, piece }))]; }),
-          trouveNature: () => q.items.map((g) => ({ g, i: rand(0, g.words.length - 1) })), natureMot: () => q.items.map((g) => ({ g, k: pick(['d', 'n', 'v']) })),
-          coffre: () => [{ d: d(), u: d() }], coffre100: () => [{ c: d(), d: d(), u: d() }], ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
+          trouveNature: () => q.items.map((g) => { const i = rand(0, g.words.length - 1); said(`Non ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, type); return { g, i }; }),
+          natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v']); said(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
+          coffre: () => { said(`Tu as chargé ${rand(0, 99)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des cubes.`, type); return [{ d: d(), u: d() }]; },
+          coffre100: () => { said(`Tu as chargé ${rand(0, 999)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des blocs.`, type); return [{ c: d(), d: d(), u: d() }]; }, ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
         }[type] || (() => q.options.filter((o) => o !== q.answer && o !== q.n && o !== q.ans && o !== q.word));
         wrongs().forEach((w) => said(T.explain(q, w).say, type));
       }

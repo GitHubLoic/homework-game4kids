@@ -406,3 +406,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 
 .voice-state { margin: 8px 0 0; font-size: 14px; color: #4e737d; }
 .voice-state:empty { display: none; }
+
+/* le bouton « J’ai compris » reste au-dessus du bateau, toujours posé en bas de l’écran */
+.explain:not(.hidden) { scroll-margin-bottom: 190px; }
+@media (max-width: 700px) { #stage:has(.explain:not(.hidden)) { padding-bottom: 190px; } }
