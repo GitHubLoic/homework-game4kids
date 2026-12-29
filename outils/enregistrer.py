@@ -35,12 +35,17 @@ def main():
             if os.path.exists(fichier):
                 continue
             lent = x['cle'].endswith('~')
-            son, _ = tts.synthesize(x['texte'], voice_style=style, lang='fr', speed=DEBIT[prof] * (0.83 if lent else 1))
-            son = np.asarray(son).ravel()
-            # sans les silences du début et de la fin : moins lourd, et les morceaux s'enchaînent mieux
-            audible = np.flatnonzero(np.abs(son) > 0.008)
-            if audible.size:
-                son = son[max(0, audible[0] - 1300):audible[-1] + 3500]
+            # 97 dit d'un trait ressemble trop à 87 : on colle « quatre-vingt » et « dix-sept »
+            textes = ['quatre-vingt,', x['texte'].replace('quatre-vingt-', '')] if x['cle'].startswith('quatre-vingt-dix-sept') else [x['texte']]
+            sons = []
+            for texte in textes:
+                son, _ = tts.synthesize(texte, voice_style=style, lang='fr', speed=DEBIT[prof] * (0.83 if lent else 1))
+                son = np.asarray(son).ravel()
+                # sans les silences du début et de la fin : moins lourd, et les morceaux s'enchaînent mieux
+                audible = np.flatnonzero(np.abs(son) > 0.008)
+                dernier = len(sons) == len(textes) - 1
+                sons.append(son[max(0, audible[0] - 1300):audible[-1] + (3500 if dernier else 600)] if audible.size else son)
+            son = np.concatenate(sons)
             # même volume pour tous les morceaux d'une phrase assemblée
             fort = son[np.abs(son) > 0.02]
             niveau = float(np.sqrt(np.mean(fort ** 2))) if fort.size else 1.0
