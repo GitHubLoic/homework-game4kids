@@ -43,8 +43,11 @@ const GameVoice = (() => {
   const inWords = (text) => text
     .replace(/\d+/g, (n) => (Number(n) < 1000 ? numberWords(Number(n)) : n))
     .replace(/(^|[^\p{L}])un(?= (unité|dizaine|centaine|étoile|barre|plaque)s?(?!\p{L}))/gu, '$1une');
-  // Le modèle bute sur dix-sept, dix-huit et dix-neuf
+  // Le modèle bute sur dix-sept, dix-huit et dix-neuf, et prononce parfois la lettre muette d'un mot suivi d'une pause (« chatte »)
+  const SILENT = { chat: 'cha', lit: 'li', rat: 'ra', haricot: 'arico' };
   const forEar = (text) => inWords(text)
+    .replace(/(^|[^\p{L}])(chat|lit|rat|haricot)(?=\s*([.,:!?]|$))/giu, (m, before, w) => before + SILENT[w.toLowerCase()])
+    .replace(/^est(?=\W*$)/i, 'è')
     .replace(/(six|huit|dix) (?=(plus|moins|fois) )/g, '$1, ')
     .replace(/dix-sept/g, 'dissept').replace(/dix-huit/g, 'diz-huit').replace(/dix-neuf/g, 'dizneuf');
 

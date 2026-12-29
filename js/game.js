@@ -864,7 +864,7 @@ function natureWhy(words, i) {
     const det = words.slice(0, i).filter((x) => x.k === 'd').pop().t.toLowerCase();
     return `il désigne une personne, un animal ou une chose. Son déterminant, c’est « ${det} ».`;
   }
-  if (w.k === 'd') return `c’est le petit mot qui accompagne le nom « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
+  if (w.k === 'd') return `c’est le petit mot qui accompagne un nom commun : « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
   return NATURES[w.k].why;
 }
 const wordNature = (words, i) => `« ${words[i].t.toLowerCase()} », c’est ${NATURES[words[i].k].a} : ${natureWhy(words, i)}`
