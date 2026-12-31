@@ -34,6 +34,8 @@ def main():
             fichier = os.path.join(dossier, x['fichier'])
             if os.path.exists(fichier):
                 continue
+            if x['cle'].endswith('^'):  # le début d'un mot est coupé dans le mot entier : outils/couper-debuts.py
+                continue
             lent = x['cle'].endswith('~')
             # 97 dit d'un trait ressemble trop à 87 : on colle « quatre-vingt » et « dix-sept »
             textes = ['quatre-vingt,', x['texte'].replace('quatre-vingt-', '')] if x['cle'].startswith('quatre-vingt-dix-sept') else [x['texte']]

@@ -91,7 +91,7 @@ function lister() {
   all(L.instruction(), N.instruction(), 'Comptons ensemble. Remplis une place pour chaque coquillage du modèle. Touche les places pour les remplir.',
     'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide.', 'Bravo, tu as trouvé la lettre qui ne se prononce pas ! Bravo ! Oui !');
   mid('Écoute le début du mot', 'Tu as trouvé la première lettre du mot');
-  Object.values(LETTER_CLUES).forEach(([w]) => fin(w));
+  Object.values(LETTER_CLUES).forEach(([w]) => { fin(w); put(`${w}.`, '~'); put(`${w}.`, '^'); }); // « ~ » lentement, « ^ » le début du mot
   upTo(0, 10).forEach((n) => { const x = plural(n, 'coquillage'); fin(x); all(`Il y a ${x} en tout. Prépare ${x} dans le bateau. Il faut ${x}. Ajoute encore ${x}. Retire ${x}.`); });
   Object.values(PROFS).forEach((p) => all(`Je suis ${p.intro}.`));
   WORLDS.forEach((w) => mid(`Tu as gagné ${w.rewardName}`));

@@ -47,6 +47,8 @@ const GameVoice = (() => {
   const SILENT = { chat: 'cha', lit: 'li', rat: 'ra', haricot: 'arico' };
   const forEar = (text) => inWords(text)
     .replace(/(^|[^\p{L}])(chat|lit|rat|haricot)(?=\s*([.,:!?]|$))/giu, (m, before, w) => before + SILENT[w.toLowerCase()])
+    // lu « co-ki-lage » sinon ; le « t » de sept disparaît devant une consonne
+    .replace(/coquillage/gi, 'cokiyage').replace(/(^|[^\p{L}])sept(?= cokiyage)/giu, '$1sète')
     .replace(/^est(?=\W*$)/i, 'è')
     .replace(/(six|huit|dix) (?=(plus|moins|fois) )/g, '$1, ')
     .replace(/dix-sept/g, 'dissept').replace(/dix-huit/g, 'diz-huit').replace(/dix-neuf/g, 'dizneuf');

@@ -109,10 +109,12 @@ require('./navigateur.cjs')(async (open) => {
     const broken = await page.evaluate(async () => {
       const ctx = new OfflineAudioContext(1, 1, 22050);
       const out = [];
-      await Promise.all(ALPHABET.flatMap((l) => [l, `${l}-start`]).map(async (f) => {
-        const b = await ctx.decodeAudioData(await (await fetch(`assets/words/${f}.wav`)).arrayBuffer());
-        if (b.duration < 0.1) out.push(f);
-      }));
+      const length = async (p, word, end) => (await ctx.decodeAudioData(await (await fetch(`assets/voix/${p}/${GameVoice.file(GameVoice.key(word, end))}`)).arrayBuffer())).duration;
+      await Promise.all(Object.keys(PROFS).flatMap((p) => Object.values(LETTER_CLUES).map(async ([word]) => {
+        const [whole, start] = await Promise.all([length(p, word, '~'), length(p, word, '^')]);
+        // « jus » n'a qu'une syllabe : son début dure autant que le mot
+        if (start < 0.12 || start > whole + 0.2) out.push(`${p} ${word} ${start} ${whole}`);
+      })));
       const known = await (await fetch('assets/voix/phrases.json')).json();
       const wanted = known.filter((k) => /coquillage|première lettre|te voilà/.test(k)).map((k) => GameVoice.file(k));
       if (wanted.length < 40) out.push('phrases de maternelle absentes');

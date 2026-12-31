@@ -22,7 +22,7 @@ Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe
 - `js/artwork.js` : icônes et pictogrammes locaux partagés.
 - `js/prof.js` : professeurs, voix et humeurs.
 - `js/maternelle.js`, `css/maternelle.css` : activités de MS et GS.
-- `js/word-audio.js`, `assets/words` : mots enregistrés et leur début (crédits dans le dossier).
+- `js/word-audio.js` : joue les mots de la maternelle et leur début, avec la voix du professeur choisi.
 - `js/voix.js` : joue la voix des professeurs, enregistrée dans `assets/voix`.
 - `outils` : prépare ces enregistrements.
 - `js/archipelago.js` : carte des cinq mers.
@@ -58,6 +58,14 @@ node outils/lister-phrases.js http://localhost:8765/ liste.json
 ```
 
 La première commande signale les phrases que le jeu ne saurait pas dire. La seconde n'enregistre que ce qui est nouveau. Si le texte change sans changer les mots (la ponctuation, par exemple), il faut d'abord effacer l'ancien son.
+
+Pour les sons de la maternelle, lancer d'abord, dans le même Python (avec `torch` et `transformers` en plus) :
+
+```sh
+.voix/venv/bin/python outils/voix-maternelle.py liste.json
+```
+
+Ce script fait plusieurs prises de chaque son, relit leurs phonèmes et garde la mieux prononcée.
 
 Ce sont des voix de synthèse, créées avec [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (modèle sous licence OpenRAIL-M, dont les restrictions d'usage s'appliquent ; code sous licence MIT).
 

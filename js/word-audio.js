@@ -27,7 +27,9 @@ const WordAudio = (() => {
     // un seul son à la fois : le professeur se tait pendant que l'enfant écoute le mot
     GameVoice.cancel();
     if ('speechSynthesis' in window) speechSynthesis.cancel();
-    const key = `${letter}${whole ? '' : '-start'}`;
+    // le mot dit lentement (« ~ »), ou seulement son début (« ^ »), par le professeur choisi
+    const file = GameVoice.file(GameVoice.key(LETTER_CLUES[letter][0], whole ? '~' : '^'));
+    const key = `${PROFS[S.prof] ? S.prof : 'bulle'}/${file}`;
     const request = generation;
     status = 'loading'; currentLetter = letter;
     try {
@@ -36,7 +38,7 @@ const WordAudio = (() => {
       if (!ctx) throw new Error('Lecture audio indisponible');
       await ctx.resume();
       if (!buffers.has(key)) {
-        const pending = fetch(`assets/words/${key}.wav`).then(response => {
+        const pending = fetch(`assets/voix/${key}`).then(response => {
           if (!response.ok) throw new Error('Fichier son indisponible');
           return response.arrayBuffer();
         }).then(bytes => ctx.decodeAudioData(bytes));
