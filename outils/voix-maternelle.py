@@ -184,7 +184,11 @@ def main():
                 print(f"{prof} : début de « {mot} » entendu {''.join(x[0] for x in studio.lire(coupe))}", flush=True)
         for cle, x in liste.items():
             if 'coquillage' in cle:
-                d, lu, _ = studio.enregistrer(chemin(cle), [x['texte'], x['texte'].replace('okiyage', 'oquiyage')], attendu(cle[:-1]), 1)
+                try:
+                    but = attendu(cle[:-1])
+                except (KeyError, TypeError):
+                    continue  # une phrase de CP ou de CE1 : outils/enregistrer.py s'en charge
+                d, lu, _ = studio.enregistrer(chemin(cle), [x['texte'], x['texte'].replace('okiyage', 'oquiyage')], but, 1)
                 if d:
                     faux += 1
                     print(f"{prof} : « {cle} » entendu {''.join(y[0] for y in lu)}", flush=True)

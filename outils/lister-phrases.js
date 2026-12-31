@@ -69,13 +69,61 @@ function lister() {
 
   // Nature des mots
   GRAMMAR_SENTENCES.map(parseGrammar).forEach((words) => {
-    words.forEach((w, i) => { all(`Oui ! Non ! ${wordNature(words, i)}`); if ('dnv'.includes(w.k)) all(natureClue(words, i)); });
-    ['d', 'n', 'v'].forEach((k) => { const same = words.filter((w) => w.k === k); if (same.length > 1) all(`Oui ! Les ${NATURES[k].many} sont ${same.map((w) => w.t.toLowerCase()).join(' et ')}.`); });
+    words.forEach((w, i) => { all(`Oui ! Non ! ${wordNature(words, i)}`); if ('dnvapr'.includes(w.k)) all(natureClue(words, i)); });
+    ['d', 'n', 'v', 'a', 'p', 'r'].forEach((k) => { const same = words.filter((w) => w.k === k); if (same.length > 1) all(`Oui ! Les ${NATURES[k].many} sont ${same.map((w) => w.t.toLowerCase()).join(' et ')}.`); });
   });
-  ['d', 'n', 'v'].forEach((k) => {
+  ['d', 'n', 'v', 'a', 'p', 'r'].forEach((k) => {
     all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Non, ce n’est pas ${NATURES[k].a}.`, `Trouve ${NATURES[k].one} de la phrase !`);
     [2, 3].forEach((n) => all(`Trouve les ${n} ${NATURES[k].many} de la phrase !`));
   });
+
+  // CE1 : multiplication, problèmes, heure, monnaie, conjugaison
+  upTo(2, 10).forEach((n) => { mid(`fois ${n}`, `c'est ${n} paquets`, `Compte de ${n} en ${n}`); ask(`fois ${n}`); fin(`de ${n}`); });
+  mid('100');
+  all('Lis le problème, puis navigue vers la bonne réponse.', 'À toi de finir le calcul !', 'Combien y en a-t-il maintenant ? Combien en reste-t-il ? Combien de ballons a Zoé ? Combien de marins sont réveillés ? Combien y a-t-il de marins en tout ? Combien de gâteaux pour chaque enfant ?', ...PROBLEMS.map((p) => p.why));
+  mid('Dans le coffre, il y a', 'J’en ajoute', 'Léo a', 'Zoé en a', 'Dans le filet, il y a', 'Sur le bateau, il y a', 'Il y a', 'Dans chaque barque, il y a', 'Je partage', 'gâteaux entre');
+  fin('pièces', 'ballons', 'de plus', 'poissons', 'poissons s’échappent', 'marins', 'marins dorment', 'barques', 'enfants');
+  const hours = upTo(1, 12).flatMap((n) => [0, 15, 30, 45].map((m) => hourText(n * 60 + m)));
+  hours.forEach((t) => { fin(t); ask(t); });
+  mid('Quelle horloge montre', 'Il est');
+  all('Quelle heure est-il sur cette horloge ?', CE1_ROOMS.heure.hint().say, ...Object.values(MINUTE_RULES));
+  upTo(0, 99).forEach((n) => { fin(plural(n, 'euro')); mid(plural(n, 'euro')); });
+  upTo(1, 9).forEach((n) => fin(`${n * 10} centimes`, `et ${n * 10} centimes`));
+  mid('Il faut payer', 'Tu as mis');
+  all('Touche les pièces et les billets. Voici une façon de payer. Le comptoir est plein !', CE1_ROOMS.monnaie.hint().say);
+  Object.entries(TENSES).forEach(([tense, [, when]]) => {
+    mid(when);
+    Object.keys(CONJ_VERBS).forEach((v) => conjugate(v, tense).forEach((f, i) => PERSONS[i].forEach((p) => mid(pronoun(p, f) + f))));
+  });
+  fin(...Object.values(CONJ_VERBS));
+  all('Quelle forme du verbe va dans la phrase ?', 'Regarde le tableau, et cherche la ligne du même pronom.', 'Regarde le petit mot du temps : maintenant, avant ou demain.', ...PERSONS.map(([p]) => `Cette forme va avec ${p}.`));
+
+  // Le reste du programme. Les phrases sans nombre sont enregistrées entières ; autour d'un nombre, chaque morceau l'est à part.
+  const pieces = (text) => text && GameVoice.sentences(text.replace(/[«»]/g, '').replace(/\s*[→+·•]\s*/g, ', ')).forEach((s) => {
+    if (!/\d/.test(s)) { all(s); return; }
+    const parts = s.split(/\d+/).map((x) => x.replace(/^[\s,:;.!?…]+|[\s,:;.!?…]+$/g, ''));
+    parts.forEach((x, i) => { if (/[\p{L}]/u.test(x)) { if (i < parts.length - 1) mid(x); else if (GameVoice.endOf(s) === '?') ask(x); else fin(x); } });
+  });
+  const sayAll = (T, q) => {
+    pieces(T.instruction(q));
+    const hi = T.hint(q); pieces(hi.say || hi.show);
+    if (q.say) fin(q.say);
+    (q.options || []).filter((o) => o !== q.ans).forEach((w) => pieces(T.explain(q, w).say));
+    (q.options || []).forEach((o) => { if (/^\p{L}/u.test(o)) fin(String(o).replace(/[.?!]$/, '')); });
+  };
+  mid('une');
+  const saved = [S.level, S.ped];
+  ['CP', 'CE1'].forEach((level) => [0, 15].forEach((clock) => {
+    S.level = level; S.ped = Object.assign(presetFor(level), { clock, cents: level === 'CE1', euros: 50, fractions: 'toutes', tables: ['2', '5', '7'], tenses: Object.keys(TENSES) });
+    ['fois', 'probleme', ...Object.keys(MATHS_ROOMS).filter((t) => !['trajet', 'posee'].includes(t)), 'alphabet'].forEach((t) => { for (let i = 0; i < 2500; i++) sayAll(ROOM_TYPES[t], ROOM_TYPES[t].make(level)); });
+  }));
+  [S.level, S.ped] = saved;
+  Object.values(FRANCAIS_ROOMS).filter((T) => T.every).forEach((T) => T.every().forEach((q) => sayAll(T, q)));
+  Object.values(SPELL).flat().map(readSpell).forEach((q) => { fin(q.word); all(FRANCAIS_ROOMS.dictee.explain(q, 'x').say); });
+  allStories().forEach(([title, text]) => all(`${title}.`, ...text));
+  all(MATHS_ROOMS.trajet.instruction(), ...['avancer', 'gauche', 'droite'].map((s) => MATHS_ROOMS.trajet.hint({ best: [s] }).say), ...[true, false].map((crash) => MATHS_ROOMS.trajet.explain({}, { crash }).say));
+  all(MATHS_ROOMS.posee.instruction(), ...['+', '−'].map((op) => MATHS_ROOMS.posee.hint({ op }).say), ...COLUMN_NAMES.map((n) => `Regarde la colonne des ${n}.`), 'N’oublie pas la retenue.', 'On a cassé un paquet de dix.');
+  upTo(0, 19).forEach((n) => { mid(`plus ${n}`, `moins ${n}`); });
 
   // Consignes et indices sans nombre, encouragements, accueil, trésor
   const { hint: H, instruction: I } = Object.fromEntries(['hint', 'instruction'].map((f) => [f, (t, q) => { const r = ROOM_TYPES[t][f](q); return r.say || r.show || r; }]));
@@ -85,6 +133,8 @@ function lister() {
   [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
   all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
   all(...BRAVO.map((t) => t.replace(' {name}', '')), ...OOPS, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", 'Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !', 'Te voilà sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+
+  Object.values(Observer.TESTS).forEach((T) => all(T.ask, T.askNumber || ''));
 
   // Maternelle
   const { petiteLettre: L, petitCompte: N, petiteCollection: C } = ROOM_TYPES;
@@ -111,8 +161,9 @@ function verifier() {
   Object.keys(LEVEL_PRESETS).forEach((level) => {
     S.level = level;
     S.ped = presetFor(level);
+    Object.assign(S.ped, { tables: ['2', '3', '4', '5', '6', '7', '8', '9', '10'], clock: 15, euros: 99, cents: level === 'CE1', tenses: Object.keys(TENSES), fractions: 'toutes', sons: 'tous', regles: Object.keys(SPELL_RULES), jumelles: Object.keys(TWINS), natures: ['d', 'n', 'v', 'a', 'p', 'r'] }); // tout ce que le parent peut choisir
     Object.entries(ROOM_TYPES).filter(([, T]) => !!T.maternelle === isMaternelle()).forEach(([type, T]) => {
-      for (let n = 0; n < 1200; n++) {
+      for (let n = 0; n < (type === 'trajet' ? 40 : 1200); n++) {
         const q = T.make(level);
         said(T.instruction(q), type);
         if (type === 'indices') q.phase = pick(['choix', 'indices']);
@@ -122,9 +173,12 @@ function verifier() {
           phrase: () => q.distractors, ordreMots: () => q.words.map((_, pos) => ({ pos, w: pick(q.words) })),
           indices: () => q.items.flatMap((g) => { said(clueSay(g), type); return [{ g }, ...g.pieces.filter((p) => !p.clue).map((piece) => ({ g, piece }))]; }),
           trouveNature: () => q.items.map((g) => { const i = rand(0, g.words.length - 1); said(`Non ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, type); return { g, i }; }),
-          natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v']); said(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
+          natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v', 'a', 'p', 'r']); said(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
           coffre: () => { said(`Tu as chargé ${rand(0, 99)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des cubes.`, type); return [{ d: d(), u: d() }]; },
           coffre100: () => { said(`Tu as chargé ${rand(0, 999)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des blocs.`, type); return [{ c: d(), d: d(), u: d() }]; }, ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
+          monnaie: () => Array.from({ length: 3 }, () => { const got = rand(0, 999) * 10; said(`Tu as mis ${priceText(got)}. Il faut payer ${priceText(q.n)}.`, type); return { got }; }),
+          posee: () => q.cols.map((c, i) => ({ i, w: 0 })), trajet: () => [{ crash: true }, { crash: false }], dictee: () => { said(`${q.word}.`, type); return [`${q.word}a`]; },
+          jumelles: () => (q.letter ? ['x'] : q.options.filter((o) => o !== q.ans)),
           petiteLettre: () => { said(`Bravo ! Tu as trouvé la première lettre du mot ${LETTER_CLUES[q.answer][0]}.`, type); return []; },
           petitCompte: () => { said(`${q.n}. Il y a ${plural(q.n, 'coquillage')} en tout.`, type); return []; },
           petiteCollection: () => { const x = plural(rand(0, 10), 'coquillage'); said(`${x}. Ajoute encore ${x}. Retire ${x}.`, type); return []; }, petitePaire: () => [],
