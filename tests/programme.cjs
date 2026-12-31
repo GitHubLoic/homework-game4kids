@@ -42,7 +42,10 @@ require('./navigateur.cjs')(async (open) => {
             if (t === 'comparer') check(q.ans === (q.a < q.b ? '<' : q.a > q.b ? '>' : '='), t, q);
             if (t === 'decompose' && q.n) check(value(q.ans) === q.n && q.options.filter((o) => value(o) === q.n).length === 1 && q.options.every((o) => value(o) < 1000), t, q);
             if (t === 'trou') check(q.ans >= 0 && [q.b || 0, q.mode === 'fois10' ? 0 : q.a].every((x) => x <= S.ped.calcMax), t, q);
-            if (t === 'fraction') check(new Set(q.options.map(fractionValue)).size === q.options.length, t, q.options);
+            if (t === 'fraction' && q.options) check(new Set(q.options.map(fractionValue)).size === q.options.length, t, q.options);
+            if (t === 'fraction' && q.mode === 'colorier') check(fractionValue(q.ans) > 0 && fractionValue(q.ans) < 1, t, q);
+            if (t === 'alphabet' && q.target) check(q.words.join() !== q.target.join() && [...q.words].sort().join() === [...q.target].sort().join() && new Set(q.target.map((w) => plain(w)[lv === 'CE1' ? 1 : 0])).size === q.target.length, t, q);
+            if (t === 'jumelles' && q.options) check(q.options.length === Math.max(2, Math.min(S.ped.choices, 8)), t, q);
             if (t === 'fraction' && q.mode === 'comparer') check(q.options.every((o) => fractionValue(o) <= fractionValue(q.ans)), t, q);
             if (t === 'doubles' && q.mode !== 'pair') check(q.mode === 'double' ? q.ans === 2 * q.n : 2 * q.ans === q.n, t, q);
             if (t === 'posee') check(q.cols.reduce((s, c, k) => s + c.ans * 10 ** k, 0) === q.ans && q.ans >= 0 && q.ans === (q.op === '+' ? q.a + q.b : q.a - q.b), t, q);
@@ -64,7 +67,7 @@ require('./navigateur.cjs')(async (open) => {
       const bad = [];
       Object.entries(FRANCAIS_ROOMS).filter(([, T]) => T.every).forEach(([t, T]) => T.every().forEach((q) => { if (q.options && (new Set(q.options).size !== q.options.length || !q.options.includes(q.ans))) bad.push([t, q.options]); }));
       allStories().forEach(([title, text, asks]) => asks.forEach(([, , , proof]) => { if (!text[proof]) bad.push(title); }));
-      Object.values(TWINS).forEach((x) => x.words.forEach((w) => { if (w.split(' ').length !== 2) bad.push(w); }));
+      Object.values(TWINS).forEach((x) => (x.words || []).forEach((w) => { if (w.split(' ').length !== 2) bad.push(w); }));
       SOUNDS.forEach(([, w, s]) => { if (!w.includes(s)) bad.push(w); });
       return bad;
     }), []);
@@ -105,9 +108,30 @@ require('./navigateur.cjs')(async (open) => {
     await won(page);
 
     await room(page, 'droite', { step: 10, start: 100, i: 3, ans: 130, place: true, options: [130, 140] });
+    // toucher un trait ou une flèche déplace la bouée ; seul « C'est là » est jugé
     await tap(page, '.tick[data-i="4"]');
+    assert.equal(await page.locator('.why-btn:not(.hidden)').count(), 0);
+    await tap(page, '.placing .check');
     await page.waitForSelector('.why-btn:not(.hidden)');
-    await tap(page, '.tick[data-i="3"]');
+    await tap(page, '[data-move="-1"]');
+    await tap(page, '.placing .check');
+    await won(page);
+
+    await room(page, 'alphabet', { words: ['chat', 'coq', 'cage'], target: ['cage', 'chat', 'coq'] });
+    await tap(page, '.tile[data-w="coq"]');
+    await tap(page, '.why-btn:not(.hidden)');
+    await page.waitForSelector('.explain:has-text("deuxième lettre")');
+    await tap(page, '.got-it');
+    for (const w of ['cage', 'chat', 'coq']) await tap(page, `.tile[data-w="${w}"]`);
+    await won(page);
+
+    // n'importe quelles parts conviennent, seul leur nombre compte
+    await room(page, 'fraction', { mode: 'colorier', shape: 'bande', ans: '3/8' });
+    for (const i of [2, 7]) await tap(page, `.paint button:nth-child(${i})`);
+    await tap(page, '.coloring .check');
+    await page.waitForSelector('.why-btn:not(.hidden)');
+    await tap(page, '.paint button:nth-child(5)');
+    await tap(page, '.coloring .check');
     await won(page);
 
     await room(page, 'jumelles', { pair: 'bd', letter: 'b', grid: ['b', 'd', 'p', 'b'] });
@@ -115,6 +139,21 @@ require('./navigateur.cjs')(async (open) => {
     await page.waitForSelector('.why-btn:not(.hidden)');
     for (let n = 0; n < 2; n++) await tap(page, '.tile[data-l="b"]:not(.found)');
     await won(page);
+  };
+
+  // l'échange et les paires se voient ; le CP et le CE1 n'ont pas les mêmes listes de mots
+  const shown = async () => {
+    const page = await start('CE1');
+    assert.deepEqual(await page.evaluate(() => {
+      const el = (html) => h(`<div>${html}</div>`);
+      const swap = (q) => { const x = el(ROOM_TYPES.decompose.explain(q, 0).html); return ['.hundred', '.ten', '.unit'].map((s) => x.querySelectorAll(`.swap ${s}`).length); };
+      const twos = (n) => { const x = el(ROOM_TYPES.doubles.explain({ mode: 'pair', n }, '').html); return [x.querySelectorAll('.twos .pack').length, x.querySelectorAll('.twos .alone').length]; };
+      const lists = (lv) => { S.level = lv; return groupsFor(VOCAB_GROUPS).flatMap((g) => g.items.map((x) => `${x[0]}${x[1]}`)); };
+      const cp = lists('CP');
+      return [swap({ c: 1, d: 15, u: 6, ans: 256 }), swap({ c: 1, d: 2, u: 13, ans: 133 }), twos(7), twos(12), twos(89), twos(40), lists('CE1').filter((x) => cp.includes(x))];
+    }), [[1, 10, 0], [0, 1, 10], [4, 1], [6, 0], [5, 1], [5, 0], []]);
+    // une paire qui se confond à l'œil seulement n'a pas de mots à écouter, et l'inverse
+    assert.deepEqual(await page.evaluate(() => ['un', 'pq', 'chj'].map((k) => { S.ped.jumelles = [k]; return [...new Set(Array.from({ length: 100 }, () => (ROOM_TYPES.jumelles.make().letter ? 'œil' : 'oreille')))].join(); })), ['œil', 'œil', 'oreille']);
   };
 
   // les natures ajoutées sont proposées quand le parent les choisit, et seulement là
@@ -148,5 +187,5 @@ require('./navigateur.cjs')(async (open) => {
     assert.deepEqual(await page.evaluate(() => PROBLEMS.filter((p) => '+−'.includes(p.op)).map((p) => { const q = { p, a: 12, b: 5, ans: p.op === '+' ? 17 : 7 }; return h(barsHTML(q)).innerText.includes(String(q.ans)); }).filter(Boolean)), []);
   };
 
-  await Promise.all([choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), natures].map((f) => f()));
+  await Promise.all([choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), shown, natures].map((f) => f()));
 });

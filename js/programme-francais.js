@@ -132,17 +132,29 @@ const VOCAB_GROUPS = [
     ['visible', 'invisible', ['visiter', 'vue'], 'Le morceau in, au début, dit le contraire.'], ['possible', 'impossible', ['facile', 'peut-être'], 'Le morceau im, au début, dit le contraire.'], ['coller', 'décoller', ['recoller', 'collage'], 'Le morceau dé, au début, dit le contraire.'],
     ['monter', 'descendre', ['grimper', 'remonter'], 'Monter et descendre sont des contraires.'], ['gagner', 'perdre', ['jouer', 'réussir'], 'Gagner et perdre sont des contraires.'], ['facile', 'difficile', ['simple', 'rapide'], 'Facile et difficile sont des contraires.'], ['avancer', 'reculer', ['marcher', 'avant'], 'Avancer et reculer sont des contraires.'],
   ] },
-  { ask: 'Trouve le mot qui veut dire presque la même chose.', hint: 'On peut remplacer un mot par l’autre dans une phrase.', items: [
+  { ce1: false, ask: 'Trouve le mot qui veut dire presque la même chose.', hint: 'On peut remplacer un mot par l’autre dans une phrase.', items: [
     ['content', 'heureux', ['fâché', 'triste'], 'Content et heureux veulent dire presque la même chose.'], ['un bateau', 'un navire', ['une voile', 'un avion'], 'Un bateau et un navire, c’est presque la même chose.'], ['rigoler', 'rire', ['pleurer', 'parler'], 'Rigoler et rire veulent dire presque la même chose.'],
     ['fâché', 'en colère', ['fatigué', 'content'], 'Fâché et en colère veulent dire presque la même chose.'], ['une auto', 'une voiture', ['un vélo', 'une route'], 'Une auto et une voiture, c’est la même chose.'], ['terminer', 'finir', ['commencer', 'continuer'], 'Terminer et finir veulent dire presque la même chose.'],
   ] },
-  { ask: 'Trouve l’intrus : le mot qui n’est pas de la même famille.', hint: 'Les mots d’une famille se ressemblent, et leur sens aussi.', items: oddItems([
+  { ce1: true, ask: 'Trouve le mot qui veut dire presque la même chose.', hint: 'On peut remplacer un mot par l’autre dans une phrase.', items: [
+    ['effrayé', 'apeuré', ['courageux', 'fatigué'], 'Effrayé et apeuré veulent dire presque la même chose.'], ['une habitation', 'un logement', ['une habitude', 'une rue'], 'Une habitation et un logement, c’est presque la même chose.'], ['débuter', 'commencer', ['finir', 'continuer'], 'Débuter et commencer veulent dire presque la même chose.'],
+    ['bavarder', 'discuter', ['se taire', 'écouter'], 'Bavarder et discuter veulent dire presque la même chose.'], ['un cadeau', 'un présent', ['un ruban', 'une fête'], 'Un cadeau et un présent, c’est la même chose.'], ['calme', 'tranquille', ['bruyant', 'agité'], 'Calme et tranquille veulent dire presque la même chose.'],
+  ] },
+  { ce1: false, ask: 'Trouve l’intrus : le mot qui n’est pas de la même famille.', hint: 'Les mots d’une famille se ressemblent, et leur sens aussi.', items: oddItems([
     odd(['dent', 'dentiste', 'dentifrice'], 'danser', 'Les autres mots parlent des dents.'), odd(['chat', 'chaton', 'chatte'], 'château', 'Les autres mots parlent du chat.'), odd(['fleur', 'fleuriste', 'fleurir'], 'fleuve', 'Les autres mots parlent des fleurs.'),
     odd(['chanter', 'chanteur', 'chanson'], 'chantier', 'Les autres mots parlent du chant.'), odd(['jardin', 'jardinier', 'jardinage'], 'jambe', 'Les autres mots parlent du jardin.'), odd(['terre', 'terrain', 'enterrer'], 'terrible', 'Les autres mots parlent de la terre.'),
   ]) },
-  { ask: 'Trouve l’intrus : le mot qui ne va pas avec les autres.', hint: 'Cherche ce que trois mots ont en commun.', items: oddItems([
+  { ce1: true, ask: 'Trouve l’intrus : le mot qui n’est pas de la même famille.', hint: 'Les mots d’une famille se ressemblent, et leur sens aussi.', items: oddItems([
+    odd(['coller', 'décoller', 'recoller'], 'colère', 'Les autres mots parlent de coller.'), odd(['lait', 'laitier', 'laitage'], 'laine', 'Les autres mots parlent du lait.'), odd(['mer', 'marin', 'maritime'], 'merci', 'Les autres mots parlent de la mer.'),
+    odd(['porter', 'transporter', 'porteur'], 'portrait', 'Les autres mots parlent de porter.'), odd(['long', 'longueur', 'allonger'], 'linge', 'Les autres mots parlent de la longueur.'), odd(['vent', 'venteux', 'éventail'], 'ventre', 'Les autres mots parlent du vent.'),
+  ]) },
+  { ce1: false, ask: 'Trouve l’intrus : le mot qui ne va pas avec les autres.', hint: 'Cherche ce que trois mots ont en commun.', items: oddItems([
     odd(['pomme', 'banane', 'fraise'], 'carotte', 'Les autres sont des fruits. La carotte est un légume.'), odd(['table', 'chaise', 'armoire'], 'camion', 'Les autres sont des meubles.'), odd(['train', 'vélo', 'voiture'], 'maison', 'Les autres sont des véhicules.'),
     odd(['rouge', 'bleu', 'vert'], 'rond', 'Les autres sont des couleurs.'), odd(['lundi', 'mardi', 'samedi'], 'janvier', 'Les autres sont des jours de la semaine.'), odd(['marteau', 'scie', 'tournevis'], 'cuillère', 'Les autres sont des outils.'),
+  ]) },
+  { ce1: true, ask: 'Trouve l’intrus : le mot qui ne va pas avec les autres.', hint: 'Cherche ce que trois mots ont en commun.', items: oddItems([
+    odd(['abeille', 'fourmi', 'papillon'], 'araignée', 'Les autres sont des insectes : ils ont six pattes. L’araignée en a huit.'), odd(['boulanger', 'infirmier', 'pompier'], 'voisin', 'Les autres sont des métiers.'), odd(['février', 'juillet', 'octobre'], 'dimanche', 'Les autres sont des mois.'),
+    odd(['casserole', 'poêle', 'louche'], 'oreiller', 'Les autres servent à faire la cuisine.'), odd(['joie', 'peur', 'tristesse'], 'chaussure', 'Les autres sont des émotions.'), odd(['chêne', 'sapin', 'pommier'], 'tulipe', 'Les autres sont des arbres. La tulipe est une fleur.'),
   ]) },
   { ce1: true, ask: 'Quel mot peut les nommer tous ?', hint: 'Cherche un mot plus grand, qui contient tous les autres.', items: [
     ['rose, tulipe, marguerite', 'fleur', ['arbre', 'jardin'], 'La rose, la tulipe et la marguerite sont des fleurs.'], ['requin, thon, sardine', 'poisson', ['oiseau', 'mer'], 'Le requin, le thon et la sardine sont des poissons.'], ['pull, pantalon, manteau', 'vêtement', ['laine', 'armoire'], 'Le pull, le pantalon et le manteau sont des vêtements.'],
@@ -183,14 +195,19 @@ const ABC_WORDS = { CP: 'ami bateau canard drapeau étoile fleur gâteau hibou �
 const plain = (w) => w.normalize('NFD').replace(/\p{M}/gu, '');
 
 // --- Lettres jumelles : ce qui change entre les deux mots, c'est seulement la paire de lettres ---
+// Sans `words`, les deux lettres se confondent à l'œil seulement ; sans `look`, à l'oreille seulement
 const TWINS = {
   bd: { tip: 'Le b a son ventre à droite. Le d a son ventre à gauche.', words: ['bain daim', 'bon don', 'bois doigt', 'boue doux', 'banc dent'], look: 'bdpq' },
   pb: { tip: 'Mets ta main devant ta bouche : on sent plus d’air avec le p.', words: ['poule boule', 'pain bain', 'poire boire', 'pont bon', 'pull bulle'], look: 'pbqd' },
   td: { tip: 'Pose la main sur ta gorge : elle vibre avec le d, pas avec le t.', words: ['toit doigt', 'temps dent', 'tu du', 'tard dard'], look: 'tlfi' },
   fv: { tip: 'Pose la main sur ta gorge : elle vibre avec le v, pas avec le f.', words: ['fou vous', 'faux veau', 'fer ver', 'foire voir'], look: 'vwuy' },
   cg: { tip: 'Pose la main sur ta gorge : elle vibre avec le g de gare, pas avec le c de car.', words: ['car gare', 'classe glace', 'cou goût', 'camp gant'], look: 'coea' },
+  chj: { name: 'ch / j', tip: 'Pose la main sur ta gorge : elle vibre au début de joue, pas au début de chou.', words: ['chou joue', 'bouche bouge', 'cache cage', 'char jarre'] },
+  pq: { tip: 'Le p a son ventre à droite. Le q a son ventre à gauche.', look: 'pqbd' },
+  un: { tip: 'Le u est ouvert en haut. Le n est ouvert en bas.', look: 'unmv' },
   mn: { tip: 'Le m a trois jambes. Le n a deux jambes.', words: ['mou nous', 'main nain', 'mer nerf', 'mot nos'], look: 'mnuw' },
 };
+const twinName = (k) => TWINS[k].name || [...k].join(' / ');
 const listenCard = (label, text) => {
   const card = h(`<div class="blocks-card listen-card"><button class="seg-btn" type="button">🔊 ${label}</button></div>`);
   card.querySelector('button').addEventListener('click', () => speak(text));
@@ -204,17 +221,18 @@ const FRANCAIS_ROOMS = {
     make() {
       const pair = pick(S.ped.jumelles);
       const T = TWINS[pair];
-      if (Math.random() < 0.4) {
+      if (!T.words || (T.look && Math.random() < 0.4)) {
         // une grille où la lettre cherchée apparaît plusieurs fois parmi celles qui lui ressemblent
         const letter = pick([...T.look.slice(0, 2)]);
         const n = rand(3, 4);
         return { pair, letter, grid: shuffle([...Array(n).fill(letter), ...Array.from({ length: 12 - n }, () => pick([...T.look].filter((x) => x !== letter)))]) };
       }
-      const options = pick(T.words).split(' ');
-      const ans = pick(options);
-      return { pair, ans, say: ans, options: shuffle(options) };
+      const twins = pick(T.words).split(' ');
+      const ans = pick(twins);
+      const others = shuffle(T.words.flatMap((w) => w.split(' ')).filter((w) => !twins.includes(w)));
+      return { pair, ans, say: ans, options: shuffle([...twins, ...others.slice(0, S.ped.choices - 2)]) };
     },
-    every: () => Object.entries(TWINS).flatMap(([pair, T]) => [{ pair, letter: T.look[0], grid: [] }, ...T.words.flatMap((w) => w.split(' ').map((ans) => ({ pair, ans, say: ans, options: w.split(' ') })))]),
+    every: () => Object.entries(TWINS).flatMap(([pair, T]) => [...(T.look ? [{ pair, letter: T.look[0], grid: [] }] : []), ...(T.words || []).flatMap((w) => w.split(' ').map((ans) => ({ pair, ans, say: ans, options: w.split(' ') })))]),
     play: (q) => { if (q.say) speak(`${q.say}.`); },
     instruction: (q) => (q.letter ? 'Touche toutes les lettres comme le modèle.' : 'Écoute le mot, puis navigue vers la bonne île !'),
     hint: (q) => ({ show: TWINS[q.pair].tip, say: TWINS[q.pair].tip }),
@@ -330,8 +348,14 @@ const FRANCAIS_ROOMS = {
     option: wordOption,
   }),
 
-  alphabet: choiceRoom('lecture', {
+  alphabet: (() => { const T = choiceRoom('lecture', {
     make() {
+      if (Math.random() < 0.35) {
+        const target = (isCE1() ? pick(ABC_WORDS.CE1).split(' ') : shuffle(ABC_WORDS.CP).slice(0, 3)).sort((a, b) => (plain(a) < plain(b) ? -1 : 1));
+        let words = shuffle(target);
+        while (words.join() === target.join()) words = shuffle(target); // déjà rangés, il n'y aurait rien à faire
+        return { words, target };
+      }
       if (Math.random() < 0.5) {
         const after = Math.random() < 0.5;
         const i = rand(2, 23);
@@ -341,16 +365,36 @@ const FRANCAIS_ROOMS = {
       const options = isCE1() ? shuffle(pick(ABC_WORDS.CE1).split(' ')).slice(0, 3) : shuffle(ABC_WORDS.CP).slice(0, 3);
       return { ans: [...options].sort((a, b) => (plain(a) < plain(b) ? -1 : 1))[0], options };
     },
-    instruction: (q) => (q.letter ? `Quelle lettre vient juste ${q.after ? 'après' : 'avant'} celle-ci dans l’alphabet ?` : 'Quel mot vient en premier dans le dictionnaire ?'),
+    instruction: (q) => (q.target ? 'Range les mots dans l’ordre du dictionnaire.' : q.letter ? `Quelle lettre vient juste ${q.after ? 'après' : 'avant'} celle-ci dans l’alphabet ?` : 'Quel mot vient en premier dans le dictionnaire ?'),
     hint: (q) => ({ show: 'Récite l’alphabet dans ta tête.', say: 'Récite l’alphabet dans ta tête.', html: alphabetHTML(q.letter ? [q.letter] : []) }),
-    explain(q, w) {
+    explain(q, x) {
+      if (q.target) return T.explain({ ans: q.target[x.pos] }, x.w);
+      const w = x;
       const same = !q.letter && plain(w)[0] === plain(q.ans)[0];
       const say = q.letter ? 'Regarde l’alphabet, et trouve les voisines de cette lettre.' : same ? 'La première lettre est la même : on compare la deuxième lettre.' : 'On compare la première lettre de chaque mot.';
       return { show: say, html: `${q.letter ? '' : `<div class="ex-op">${w} · ${q.ans}</div>`}${alphabetHTML(q.letter ? [q.letter] : [w, q.ans].map((x) => plain(x)[same ? 1 : 0]))}${note(say)}`, say };
     },
     card: (q) => (q.letter ? bigCard(q.after ? `${q.letter} ➜ ${HOLE}` : `${HOLE} ➜ ${q.letter}`) : ''),
     option: wordOption,
-  }),
+  });
+  return { ...T, render(body, q, api) {
+    if (!q.target) { T.render(body, q, api); return; }
+    const el = h(`<div class="sorting"><ol class="sorted">${q.target.map((_, i) => `<li><small>${i + 1}</small><b></b></li>`).join('')}</ol>
+      <div class="tiles">${q.words.map((w) => `<button type="button" class="tile" data-w="${w}">${w}</button>`).join('')}</div></div>`);
+    let pos = 0;
+    el.querySelector('.tiles').addEventListener('click', (e) => {
+      const b = e.target.closest('.tile');
+      if (!b || b.disabled) return;
+      const { w } = b.dataset;
+      if (w !== q.target[pos]) { restart(b, 'shake'); api.fail(undefined, { w, pos }); return; }
+      el.querySelectorAll('.sorted b')[pos].textContent = w;
+      b.disabled = true;
+      api.clearWhy();
+      SFX.pop();
+      if (++pos === q.target.length) { SFX.unlock(); setTimeout(() => api.success(), 500); }
+    });
+    body.append(el);
+  } }; })(),
 
   infinitif: choiceRoom('lecture', (() => {
     const VERBS = ['être', 'avoir', 'chanter', 'jouer', 'regarder', 'sauter', 'parler'];

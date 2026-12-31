@@ -46,7 +46,7 @@ const Carnet = (() => {
     forme: (q) => ({ figure: 'nommer une figure', côtés: 'côtés et sommets', solide: 'nommer un solide', angle: 'angles' }[q.mode]),
     position: (q) => q.where,
     sonMot: (q) => `son « ${q.ans} »`,
-    jumelles: (q) => `${q.pair[0]} et ${q.pair[1]}`,
+    jumelles: (q) => twinName(q.pair).replace(' / ', ' et '),
     bonneLettre: (q) => [...q.options].sort().join(' ou '),
     typePhrase: (q) => q.g.ask, accord: (q) => q.g.ask, vocabulaire: (q) => q.g.ask,
   };

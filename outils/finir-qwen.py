@@ -68,14 +68,19 @@ def reprendre(voix, prof, liste, refs, anciens, sortie):
         if nom in NOMS:
             textes, buts = [NOMS[nom][0] + '.'], [meme(NOMS[nom][1])]
         else:
-            buts = [but(textes[0]), Q.phonemes(Q.lire(os.path.join(anciens, prof, x['fichier'])))]
+            buts = [but(textes[0])]
+            ancien = os.path.join(anciens, prof, x['fichier'])
+            if os.path.exists(ancien):  # une phrase ajoutée depuis n'a pas d'ancien son
+                buts.append(Q.phonemes(Q.lire(ancien)))
         mot = re.sub(r'[\s.,!?]+$', '', textes[0])
         fins = {'?': [' ?'], ',': [',', '…', '.'], '!': [' !']}.get(x['cle'][-1], ['.', ' !', '…'])
         a_faire.append((x, [mot + f for f in fins], buts))
         # le son gardé est peut-être juste : seul l'ancien repère était faux
         actuel = os.path.join(sortie, prof, x['fichier'])
-        lu = Q.phonemes(Q.lire(actuel))
-        notes[x['fichier']] = [min(Q.ecart(b, lu) for b in buts), prises]
+        if os.path.exists(actuel):
+            lu = Q.phonemes(Q.lire(actuel))
+            note = min(Q.ecart(b, lu) for b in buts)
+        notes[x['fichier']] = [note, prises]
     print(prof, len(a_faire), 'douteux,', sum(notes[x['fichier']][0] > Q.JUSTE for x, _, _ in a_faire), 'à refaire', flush=True)
     for tour in range(ESSAIS):
         reste = [t for t in a_faire if notes[t[0]['fichier']][0] > Q.JUSTE]

@@ -1892,7 +1892,7 @@ function renderPedagogy(root, open = []) {
       <div data-subject="lecture">${panel('lecture', 'Activités de français', `${acts('lecture')}
         <div class="ped-top">${many('natures', 'Natures à travailler', [['d', 'Déterminant'], ['n', 'Nom'], ['v', 'Verbe'], ['a', 'Adjectif'], ['p', 'Nom propre'], ['r', 'Pronom']])}
         ${one('rounds', 'Phrases par exercice de grammaire', nums(2, 3, 4, 5))}
-        ${many('jumelles', 'Lettres jumelles', Object.keys(TWINS).map((k) => [k, k.split('').join(' / ')]))}
+        ${many('jumelles', 'Lettres jumelles', Object.keys(TWINS).map((k) => [k, twinName(k)]))}
         ${one('sons', 'Sons et syllabes', [['simples', 'Simples (ou, on, ch…)'], ['tous', 'Aussi les difficiles (eil, gn…)']])}
         ${many('regles', 'Règles d’écriture', Object.entries(SPELL_RULES).slice(0, S.level === 'CP' ? 2 : 5))}
         ${many('tenses', 'Temps à conjuguer', Object.entries(TENSES).map(([k, [name]]) => [k, name]))}</div>

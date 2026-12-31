@@ -178,6 +178,8 @@ function verifier() {
           coffre100: () => { said(`Tu as chargé ${rand(0, 999)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des blocs.`, type); return [{ c: d(), d: d(), u: d() }]; }, ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
           monnaie: () => Array.from({ length: 3 }, () => { const got = rand(0, 999) * 10; said(`Tu as mis ${priceText(got)}. Il faut payer ${priceText(q.n)}.`, type); return { got }; }),
           posee: () => q.cols.map((c, i) => ({ i, w: 0 })), trajet: () => [{ crash: true }, { crash: false }], dictee: () => { said(`${q.word}.`, type); return [`${q.word}a`]; },
+          alphabet: () => (q.target ? q.target.slice(1).map((w, pos) => ({ w, pos })) : q.options.filter((o) => o !== q.ans)),
+          fraction: () => (q.mode === 'colorier' ? [Number(q.ans.split('/')[1])] : q.options.filter((o) => o !== q.ans)),
           jumelles: () => (q.letter ? ['x'] : q.options.filter((o) => o !== q.ans)),
           petiteLettre: () => { said(`Bravo ! Tu as trouvé la première lettre du mot ${LETTER_CLUES[q.answer][0]}.`, type); return []; },
           petitCompte: () => { said(`${q.n}. Il y a ${plural(q.n, 'coquillage')} en tout.`, type); return []; },

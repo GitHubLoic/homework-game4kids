@@ -11,7 +11,7 @@ const Observer = (() => {
     sons: {
       title: 'Entendre la différence entre deux mots', ask: 'Écoute les deux mots. Est-ce que c’est pareil, ou pas pareil ?', voice: true, aides: ['lent'], chance: 'la moitié',
       make: () => draw(10, (i) => {
-        const pair = pick(Object.keys(TWINS));
+        const pair = pick(Object.keys(TWINS).filter((k) => TWINS[k].words)); // u et n ne se confondent qu'à l'œil
         const [a, b] = shuffle(pick(TWINS[pair].words).split(' '));
         const same = i % 2 === 0;
         return { id: `${a}${same ? a : b}`, say: `${a}. ${same ? a : b}.`, ans: same ? 'Pareil' : 'Pas pareil', options: ['Pareil', 'Pas pareil'], tag: same ? 'mots pareils' : twinTag(pair) };

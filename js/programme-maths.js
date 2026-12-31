@@ -193,6 +193,15 @@ const CATCH = [['🐟', 'poissons'], ['🦀', 'crabes'], ['🐚', 'coquillages']
 const chartHTML = (q, mark) => `<div class="chart">${q.rows.map(([e, name, n]) => `<div class="bar ${name === mark ? 'cur' : ''}"><span>${'<i></i>'.repeat(n)}</span><b>${e}</b></div>`).join('')}</div>`;
 const gridHTML = (q) => `<table class="grid-table"><tr><td></td><th>☀️ matin</th><th>🌙 soir</th></tr>${q.rows.map(([e, , m, s]) => `<tr><th>${e}</th><td>${m}</td><td>${s}</td></tr>`).join('')}</table>`;
 
+// Dix petits contre un grand : l'échange se voit avant de se compter
+const swapHTML = (small) => {
+  const box = (html) => `<div class="blocks">${html}</div>`;
+  return `<div class="swap">${small === 'unité' ? `${box(`<div class="units">${UNIT.repeat(10)}</div>`)}<b>➜</b>${box(`<div class="tens">${TEN}</div>`)}`
+    : `${box(`<div class="tens">${TEN.repeat(10)}</div>`)}<b>➜</b>${box(`<div class="hundreds">${HUNDRED}</div>`)}`}</div>`;
+};
+// Des objets deux par deux ; au-delà de vingt, seulement les unités : les dizaines vont toujours par paires
+const twosHTML = (n) => { const k = n <= 20 ? n : n % 10 || 10; return `<div class="packs twos">${'<span class="pack"><i></i><i></i></span>'.repeat(Math.floor(k / 2))}${k % 2 ? '<span class="pack alone"><i></i></span>' : ''}</div>`; };
+
 const MATHS_ROOMS = {
   comparer: choiceRoom('maths', {
     make() {
@@ -225,7 +234,7 @@ const MATHS_ROOMS = {
       const ans = start + i * step;
       return { step, start, i, ans, place: Math.random() < 0.4, options: withTraps(ans, shuffle([ans + step, ans - step, start + (10 - i) * step, ans + 2 * step]).filter((x) => x > 0)) };
     },
-    instruction: (q) => (q.place ? `Touche le trait du nombre ${q.ans}.` : 'Quel nombre se cache sous la bouée ?'),
+    instruction: (q) => (q.place ? `Place la bouée sur le nombre ${q.ans}.` : 'Quel nombre se cache sous la bouée ?'),
     hint: (q) => ({ show: `Chaque trait avance de ${q.step}.`, say: `Chaque trait avance de ${q.step}.` }),
     explain: (q, w) => ({
       show: `Compte de ${q.step} en ${q.step} 👇`,
@@ -238,15 +247,26 @@ const MATHS_ROOMS = {
         numberIslands(body, q, api);
         return;
       }
-      const el = h(`<div class="line-card">${bigCard(q.ans)}${lineHTML({ ...q, i: 5 }, true)}</div>`);
+      // onze traits ne tiennent pas en grand sur un téléphone : toucher un trait déplace seulement la bouée,
+      // les flèches corrigent, et rien n'est jugé avant « C'est là ». Avec les gros boutons, les flèches suffisent.
+      const el = h(`<div class="line-card placing">${bigCard(q.ans)}${lineHTML({ ...q, i: -1 }, !Aides.on('gros'))}
+        <div class="vault-btns"><button class="btn ghost" type="button" data-move="-1" aria-label="Reculer la bouée d’un trait">◀</button><button class="btn go check" type="button">C’est là ! 🛟</button><button class="btn ghost" type="button" data-move="1" aria-label="Avancer la bouée d’un trait">▶</button></div></div>`);
+      const ticks = [...el.querySelectorAll('.tick')];
+      let at = 0;
       let solved = false;
+      const draw = () => ticks.forEach((t, i) => t.classList.toggle('here', i === at));
+      draw();
       el.addEventListener('click', (e) => {
-        const b = e.target.closest('[data-i]');
+        const b = e.target.closest('[data-i], [data-move], .check');
         if (!b || solved) return;
-        const n = q.start + Number(b.dataset.i) * q.step;
-        if (n !== q.ans) { restart(b, 'shake'); api.fail(undefined, n); return; }
+        if (!b.matches('.check')) {
+          at = b.dataset.i ? Number(b.dataset.i) : Math.min(10, Math.max(0, at + Number(b.dataset.move)));
+          SFX.pop(); draw();
+          return;
+        }
+        const n = q.start + at * q.step;
+        if (n !== q.ans) { restart(ticks[at], 'shake'); api.fail(undefined, n); return; }
         solved = true;
-        b.querySelector('b').textContent = '🛟';
         SFX.unlock();
         setTimeout(() => api.success(), 500);
       });
@@ -314,7 +334,7 @@ const MATHS_ROOMS = {
       if (q.n) return { show: 'Additionne chaque île 👇', html: `<div class="ex-op">${w} = ${sum(w.split(' + ').map(Number))}</div>${note(`On cherche ${q.n}.`)}`, say: `Ton île fait ${sum(w.split(' + ').map(Number))}. On cherche ${q.n}.` };
       const [many, small, big] = q.d > 9 ? [q.d, 'dizaine', 'centaine'] : [q.u, 'unité', 'dizaine'];
       const text = `${plural(many, small)}, c’est ${plural(1, big)} et ${plural(many - 10, small)}.`;
-      return { show: 'On regroupe par dix 👇', html: `<div class="ex-op">${text}</div>${note(`Tu as choisi ${w}. Recompte avec ce paquet en plus.`)}`, say: `${text} Recompte avec ce paquet en plus.` };
+      return { show: 'On regroupe par dix 👇', html: `${swapHTML(small)}<div class="ex-op">${text}</div>${note(`Tu as choisi ${w}. Recompte avec ce paquet en plus.`)}`, say: `${text} Recompte avec ce paquet en plus.` };
     },
     card: (q) => (q.n ? bigCard(q.n) : `<div class="big-number small">${[plural(q.c, 'centaine'), plural(q.d, 'dizaine'), plural(q.u, 'unité')].join(' + ')}</div>`),
   }),
@@ -365,8 +385,12 @@ const MATHS_ROOMS = {
       return { show: t, say: t };
     },
     explain(q) {
+      if (q.mode === 'pair') {
+        const say = `On range les unités deux par deux. ${q.n % 2 ? 'Il en reste une toute seule : le nombre est impair.' : 'Il n’en reste aucune toute seule : le nombre est pair.'}`;
+        return { show: 'On range deux par deux 👇', html: `<div class="ex-op">${String(q.n).replace(/(\d)$/, '<mark class="good">$1</mark>')}</div>${twosHTML(q.n)}${note(say)}`, say };
+      }
       const { say } = MATHS_ROOMS.doubles.hint(q);
-      const op = q.mode === 'pair' ? `<div class="ex-op">${String(q.n).replace(/(\d)$/, '<mark class="good">$1</mark>')}</div>` : q.mode === 'double' ? `<div class="ex-op">${q.n} + ${q.n} = ?</div>` : `<div class="ex-op">? + ? = ${q.n}</div>`;
+      const op = q.mode === 'double' ? `<div class="ex-op">${q.n} + ${q.n} = ?</div>` : `<div class="ex-op">? + ? = ${q.n}</div>`;
       const dots = q.half && q.half <= 15 ? packsHTML(2, q.half) : '';
       return { show: say, html: `${op}${dots}${note(say)}`, say };
     },
@@ -429,10 +453,10 @@ const MATHS_ROOMS = {
     },
   },
 
-  fraction: choiceRoom('maths', {
+  fraction: (() => { const T = choiceRoom('maths', {
     make() {
       const parts = S.ped.fractions === 'simples' ? [2, 4] : [2, 3, 4, 5, 6, 8, 10];
-      const mode = pick(['lire', 'montrer', ...(S.ped.fractions === 'simples' ? [] : ['comparer'])]);
+      const mode = pick(['lire', 'montrer', 'colorier', ...(S.ped.fractions === 'simples' ? [] : ['comparer'])]);
       const d = pick(parts);
       const shape = pick(['bande', 'disque']);
       if (mode === 'comparer') {
@@ -442,6 +466,7 @@ const MATHS_ROOMS = {
         return { mode, shape, ans: fractionValue(f) > fractionValue(g) ? f : g, options: shuffle([f, g]) };
       }
       const f = `${rand(1, d - 1)}/${d}`;
+      if (mode === 'colorier') return { mode, shape: 'bande', ans: f };
       const pool = parts.flatMap((x) => Array.from({ length: x - 1 }, (_, i) => `${i + 1}/${x}`)).concat(parts.map((x) => `${x}/${x}`));
       const [n] = f.split('/').map(Number);
       const traps = [`${d - n}/${d}`, ...shuffle(pool)].filter((x) => fractionValue(x) !== fractionValue(f)); // 2/4 et 1/2 seraient justes tous les deux
@@ -449,9 +474,10 @@ const MATHS_ROOMS = {
       const others = traps.filter((x) => !seen.has(fractionValue(x)) && seen.add(fractionValue(x)));
       return { mode, shape, ans: f, options: withTraps(f, others, 3) };
     },
-    instruction: (q) => ({ lire: 'Quelle fraction est coloriée ?', montrer: `Quelle île montre ${fractionWords(...q.ans.split('/').map(Number))} ?`, comparer: 'Quelle fraction est la plus grande ?' }[q.mode]),
+    instruction: (q) => ({ colorier: q.mode === 'colorier' && `Colorie ${fractionWords(...q.ans.split('/').map(Number))}.`, lire: 'Quelle fraction est coloriée ?', montrer: `Quelle île montre ${fractionWords(...q.ans.split('/').map(Number))} ?`, comparer: 'Quelle fraction est la plus grande ?' }[q.mode]),
     hint: () => ({ show: 'En bas, le nombre de parts égales. En haut, les parts coloriées.', say: 'En bas, le nombre de parts égales. En haut, les parts coloriées.' }),
-    explain(q, w) {
+    explain(q, x) {
+      const w = q.mode === 'colorier' ? `${x}/${q.ans.split('/')[1]}` : x; // en coloriant, l'erreur est un nombre de parts
       const card = (f, label) => `<div class="ex-word"><small>${label}</small>${shareHTML(f, q.shape)}${fractionHTML(f)}</div>`;
       const [n, d] = q.ans.split('/').map(Number);
       const say = q.mode === 'comparer' ? 'Regarde la partie coloriée : la plus grande partie, c’est la plus grande fraction.' : `Le tout est partagé en ${d} parts égales. On en colorie ${n}. C’est ${fractionWords(n, d)}.`;
@@ -459,7 +485,28 @@ const MATHS_ROOMS = {
     },
     card: (q) => (q.mode === 'lire' ? `<div class="blocks-card">${shareHTML(q.ans, q.shape)}</div>` : q.mode === 'montrer' ? bigCard(fractionHTML(q.ans)) : ''),
     option: (o, q) => (q.mode === 'montrer' ? shareHTML(o, q.shape) : `<div class="isle-number">${fractionHTML(o)}</div>`),
-  }),
+  });
+  return { ...T, render(body, q, api) {
+    if (q.mode !== 'colorier') { T.render(body, q, api); return; }
+    const [n, d] = q.ans.split('/').map(Number);
+    // au plus cinq parts par ligne : chacune reste assez large pour un doigt, même sur un téléphone
+    const el = h(`<div class="coloring">${bigCard(fractionHTML(q.ans))}
+      <div class="paint" style="--cols:${d > 5 || d === 4 ? d / 2 : d}">${Array.from({ length: d }, (_, i) => `<button type="button" aria-pressed="false" aria-label="Part ${i + 1}"></button>`).join('')}</div>
+      <div class="vault-btns"><button class="btn go check" type="button">C’est colorié ! ⚓</button></div></div>`);
+    let solved = false;
+    el.addEventListener('click', (e) => {
+      const b = e.target.closest('button');
+      if (!b || solved) return;
+      if (!b.matches('.check')) { b.setAttribute('aria-pressed', String(b.getAttribute('aria-pressed') !== 'true')); SFX.pop(); return; }
+      const done = el.querySelectorAll('[aria-pressed="true"]').length;
+      if (!done) return;
+      if (done !== n) { restart(el.querySelector('.paint'), 'shake'); api.fail(undefined, done); return; }
+      solved = true;
+      SFX.unlock();
+      setTimeout(() => api.success(), 500);
+    });
+    body.append(el);
+  } }; })(),
 
   bourse: choiceRoom('maths', {
     make() {

@@ -74,11 +74,14 @@ require('./navigateur.cjs')(async (open) => {
     const page = await fresh(['toucher', 'syllabes']);
     await page.evaluate(() => { window.SAID = []; window.speak = (t) => { SAID.push(t); return null; }; });
     await room(page, 'texte');
+    await page.waitForFunction(() => SAID.length); // la consigne, dite un peu après l'affichage
     await page.evaluate(() => { SAID.length = 0; });
     const text = await page.locator('.story [data-part]').first().innerText();
     await page.locator('.story [data-part]').first().click({ force: true });
     assert.deepEqual(await page.evaluate(() => SAID), [text]);
+    await page.evaluate(() => { SAID.length = 0; });
     await room(page, 'conjugue');
+    await page.waitForFunction(() => SAID.length);
     await page.evaluate(() => { SAID.length = 0; document.querySelector('.room-body .sentence').click(); });
     assert.deepEqual(await page.evaluate(() => SAID), []);
   };
@@ -102,6 +105,22 @@ require('./navigateur.cjs')(async (open) => {
         }
       }
     }
+  };
+
+  // sur un petit téléphone, tout ce qui se touche fait au moins 60 pixels
+  const large = async () => {
+    const page = await fresh(['gros'], { viewport: { width: 360, height: 740 }, screen: { width: 360, height: 740 } });
+    const small = [];
+    const check = async (type, q) => {
+      await room(page, type, q);
+      small.push(...await page.evaluate((t) => [...document.querySelectorAll('.room-body button, .room-body .island')].filter((e) => e.offsetParent && !e.disabled && (e.offsetWidth < 60 || e.offsetHeight < 60)).map((e) => `${t} ${e.className} ${e.offsetWidth}x${e.offsetHeight}`), type));
+    };
+    for (const type of await page.evaluate(() => Object.values(ACTIVITIES).flatMap((a) => Object.keys(a)))) await check(type);
+    await check('droite', { step: 1, start: 0, i: 3, ans: 3, place: true, options: [3, 4] });
+    assert.equal(await page.locator('.placing').innerText().then((t) => (t.match(/🛟/g) || []).length), 1); // sur le bouton seulement : celle de la droite est dessinée en CSS, il ne doit pas y en avoir deux
+    await check('fraction', { mode: 'colorier', shape: 'bande', ans: '3/10' });
+    await check('alphabet', { words: ['ami', 'zèbre', 'loup'], target: ['ami', 'loup', 'zèbre'] });
+    assert.deepEqual(small, []);
   };
 
   const touches = async () => {
@@ -133,5 +152,5 @@ require('./navigateur.cjs')(async (open) => {
       'ba-teau lu-ne bal-lon ta-ble mon-ta-gne gui-ta-re dernier papillon chat violon');
   };
 
-  await Promise.all([settings, perChild, inRooms, listen, boat, touches, pause, cutting].map((f) => f()));
+  await Promise.all([settings, perChild, inRooms, listen, boat, large, touches, pause, cutting].map((f) => f()));
 });
