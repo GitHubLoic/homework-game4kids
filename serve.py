@@ -140,6 +140,11 @@ class JeuHandler(http.server.SimpleHTTPRequestHandler):
         pass
 
 
+class Serveur(http.server.ThreadingHTTPServer):
+    # Par défaut 5 connexions en attente : des fichiers se perdaient quand plusieurs appareils ouvraient le jeu ensemble
+    request_queue_size = 128
+
+
 if __name__ == '__main__':
     if '--installer-voix' in sys.argv:
         installer()
@@ -153,6 +158,6 @@ if __name__ == '__main__':
         print('Pour que les professeurs disent aussi le prénom : python3 serve.py --installer-voix', flush=True)
     print(f'Le jeu est prêt : http://localhost:{port}', flush=True)
     try:
-        http.server.ThreadingHTTPServer(('', port), JeuHandler).serve_forever()
+        Serveur(('', port), JeuHandler).serve_forever()
     except KeyboardInterrupt:
         pass
