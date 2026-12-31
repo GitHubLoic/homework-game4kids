@@ -8,21 +8,56 @@ const DEFAULTS = {
   dailyWords: DAILY_WORDS, wordStats: {},
 };
 
-function load() {
-  const base = JSON.parse(JSON.stringify(DEFAULTS));
-  try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (raw) {
-      const saved = JSON.parse(raw);
-      return Object.assign(base, saved, { boat: Object.assign(base.boat, saved.boat) });
-    }
-  } catch (e) { /* stockage indisponible : on garde les valeurs par défaut */ }
-  return base;
+// Une sauvegarde par prénom et par niveau : ni les enfants ni les classes ne se mélangent.
+const PLAYERS_KEY = 'ilesMagiques.joueurs';
+const stageOf = (level) => Object.keys(STAGES).find((id) => STAGES[id][1].includes(level)) || 'ce1';
+const playerId = (name) => String(name || '').trim().toLocaleLowerCase('fr');
+const storeKey = (id, player) => `${STORE_KEY}.${id}${player ? `.${player}` : ''}`;
+const readJSON = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; /* indisponible ou abîmé */ } };
+
+// Les prénoms connus et le dernier niveau de chacun. L'identifiant vide, c'est jouer sans prénom.
+const PLAYERS = (() => {
+  const saved = readJSON(PLAYERS_KEY);
+  if (saved && Array.isArray(saved.list) && saved.list.some((p) => p.id === saved.current)) return saved;
+  const old = readJSON(STORE_KEY) || {};
+  const id = playerId(old.name);
+  return { current: id, list: [{ id, name: id ? old.name.trim() : '', stage: stageOf(old.level) }] };
+})();
+const player = PLAYERS.list.find((p) => p.id === PLAYERS.current);
+if (!Object.hasOwn(STAGES, player.stage)) player.stage = 'ce1';
+const { stage } = player;
+
+function readSave(id, who) {
+  const saved = readJSON(storeKey(id, who));
+  if (saved) return saved;
+  // l'ancienne sauvegarde unique revient au prénom et au niveau avec lesquels elle a été jouée
+  const old = readJSON(STORE_KEY);
+  return old && playerId(old.name) === who && stageOf(old.level) === id ? old : null;
+}
+function load(id = stage) {
+  const base = Object.assign(JSON.parse(JSON.stringify(DEFAULTS)), { level: STAGES[id][1][0] });
+  const saved = readSave(id, player.id) || {};
+  return Object.assign(base, saved, { name: player.name, boat: Object.assign(base.boat, saved.boat) });
 }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignoré */ }
+  try { localStorage.setItem(storeKey(stage, player.id), JSON.stringify(S)); } catch (e) { /* ignoré */ }
 }
 const S = load();
+// On recharge la page en changeant de joueur ou de niveau : aucun réglage ni son du précédent ne peut rester
+function changePlayers(next) {
+  try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(next)); } catch (e) { return; }
+  location.reload();
+}
+function changeStage(id) {
+  // le même enfant retrouve son bateau et son professeur dans un niveau qu'il n'a pas encore ouvert
+  if (player.id && !readSave(id, player.id)) {
+    const { nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat } = S;
+    try { localStorage.setItem(storeKey(id, player.id), JSON.stringify({ nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat })); } catch (e) { return; }
+  }
+  changePlayers({ ...PLAYERS, list: PLAYERS.list.map((p) => (p === player ? { ...p, stage: id } : p)) });
+}
+const isMaternelle = () => S.level === 'MS' || S.level === 'GS';
+const activities = () => (isMaternelle() ? ACTIVITIES_MATERNELLE : ACTIVITIES);
 
 // Réglages pédagogiques : ceux conseillés pour la classe, puis les choix du parent
 const presetFor = (level) => JSON.parse(JSON.stringify(LEVEL_PRESETS[level] || LEVEL_PRESETS.CE1));
@@ -146,6 +181,7 @@ function canSpeak() {
   return S.voice && ('speechSynthesis' in window || gameVoiceReady());
 }
 function stopSpeaking() {
+  WordAudio.stop();
   GameVoice.cancel();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
 }
@@ -158,6 +194,7 @@ async function speechEnd(min) {
 }
 
 function speak(text, { queue = false, rate = 0.9, force = false } = {}) {
+  if (!queue) WordAudio.stop();
   if (!force && !canSpeak()) return null;
   // à l'oral : « 36 + 10 » se dit « plus », les autres signes deviennent une petite pause
   const oral = text.replace(/(\d)\s*\+\s*(?=\d)/g, '$1 plus ').replace(/\s*[→+·•]\s*/g, ', ');
@@ -1696,6 +1733,8 @@ const ROOM_TYPES = {
   },
 };
 
+Object.assign(ROOM_TYPES, MATERNELLE_ROOMS);
+
 const DAILY_TYPES = ['ecouteMot', 'phraseTrou'];
 
 // ================= Mots du jour =================
@@ -1751,7 +1790,7 @@ function wordMastery(w) {
 function activityPool(subject) {
   const { freq } = S.ped;
   const noWords = !dailyWords().length;
-  return Object.keys(ACTIVITIES[subject]).filter((t) => freq[t] > 0 && !(noWords && DAILY_TYPES.includes(t)));
+  return Object.keys(activities()[subject]).filter((t) => freq[t] > 0 && !(noWords && DAILY_TYPES.includes(t)));
 }
 
 // Remplit les places : d'abord « à chaque voyage », puis au hasard (« souvent » pèse plus que « parfois »)
@@ -1781,7 +1820,10 @@ function subjectSlots(mode, count) {
 function buildSequence(mode, count) {
   const slots = subjectSlots(mode, count);
   // tout est coupé : on joue quand même, avec une activité simple de la matière
-  if (!slots.lecture && !slots.maths) return Array(count).fill(mode === 'maths' ? 'calcul' : 'mot');
+  if (!slots.lecture && !slots.maths) {
+    const [read, count1] = isMaternelle() ? ['petiteLettre', 'petitCompte'] : ['mot', 'calcul'];
+    return Array(count).fill(mode === 'maths' ? count1 : read);
+  }
   const r = drawActivities(activityPool('lecture'), slots.lecture);
   const m = drawActivities(activityPool('maths'), slots.maths);
   return Array.from({ length: count }, (_, i) => (((i % 2 === 0 && r.length) || !m.length) ? r.pop() : m.pop()));
@@ -1790,12 +1832,13 @@ function buildSequence(mode, count) {
 // ================= Réglages pédagogiques (sur l'accueil) =================
 function renderPedagogy(root, open = []) {
   const P = S.ped;
+  const little = isMaternelle();
   const btn = (v, label, on) => `<button type="button" data-v="${v}" class="${on ? 'sel' : ''}" aria-pressed="${on}">${label}</button>`;
   // choix unique (data-key), choix multiple (data-multi) ou fréquence (data-freq)
   const one = (key, label, opts, cur = P[key]) => `<div class="field"><span>${label}</span><div class="seg" data-key="${key}">${opts.map(([v, l]) => btn(v, l, String(v) === String(cur))).join('')}</div></div>`;
   const nums = (...list) => list.map((n) => [n, n]);
   const many = (key, label, opts) => `<div class="field"><span>${label}</span><div class="seg" data-multi="${key}">${opts.map(([v, l]) => btn(v, l, P[key].includes(v))).join('')}</div></div>`;
-  const acts = (subject) => Object.entries(ACTIVITIES[subject]).map(([t, [name, eg]]) => `<div class="act ${P.freq[t] ? '' : 'off'}">
+  const acts = (subject) => Object.entries(activities()[subject]).map(([t, [name, eg]]) => `<div class="act ${P.freq[t] ? '' : 'off'}">
       <div class="act-name"><b>${name}</b><small>${eg}</small></div>
       <div class="seg" data-freq="${t}" role="group" aria-label="${name}">${['Jamais', 'Parfois', 'Souvent', 'Toujours'].map((l, v) => btn(v, l, P.freq[t] === v)).join('')}</div>
     </div>`).join('');
@@ -1803,10 +1846,17 @@ function renderPedagogy(root, open = []) {
 
   root.innerHTML = `<legend>${nauticalIcon('book')} Tes découvertes</legend>
     <div class="ped-top">
-      ${one('level', 'Ta classe', [['CP', 'CP'], ['CE1', 'CE1']], S.level)}
-      ${one('mode', 'Les épreuves', [['mix', 'Les deux'], ['lecture', 'Français'], ['maths', 'Maths']], S.mode)}
+      ${little ? one('level', 'Ta classe', [['MS', 'Moyenne section'], ['GS', 'Grande section']], S.level) : ''}
+      ${one('mode', 'Les épreuves', [['mix', 'Les deux'], ['lecture', little ? 'Lettres' : 'Français'], ['maths', little ? 'Nombres' : 'Maths']], S.mode)}
     </div>
-    <div data-subject="lecture"><label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label></div>
+    ${little ? `<div class="ped-panels">
+      <div data-subject="lecture">${panel('lecture', 'Activités sur les lettres', acts('lecture'))}</div>
+      <div data-subject="maths">${panel('maths', 'Activités sur les nombres', `${acts('maths')}
+        <div class="ped-top">${one('nmax', 'Compter jusqu’à', nums(3, 5, 10))}</div>`)}</div>
+      ${panel('trip', 'Le voyage', `${one('choices', 'Réponses proposées', nums(2, 3))}${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
+        <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
+        <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
+    </div>` : `<div data-subject="lecture"><label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label></div>
     <div class="ped-panels">
       <div data-subject="lecture">${panel('lecture', 'Activités de français', `${acts('lecture')}
         <div class="ped-top">${many('natures', 'Natures à travailler', [['d', 'Déterminant'], ['n', 'Nom'], ['v', 'Verbe']])}
@@ -1822,30 +1872,30 @@ function renderPedagogy(root, open = []) {
       ${panel('trip', 'Le voyage', `${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
         <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
         <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
-    </div>
+    </div>`}
     <p class="trip-warn" role="status"></p>
-    <div class="ped-reset"><button class="seg-btn reset-ped" type="button">Remettre les réglages conseillés (${S.level})</button><small class="note">Changer de classe remet aussi les réglages conseillés. Les mots du jour sont gardés.</small></div>`;
+    <div class="ped-reset"><button class="seg-btn reset-ped" type="button">Remettre les réglages conseillés (${S.level})</button><small class="note">${little ? 'Changer de classe remet aussi les réglages conseillés.' : 'Les mots du jour sont gardés.'}</small></div>`;
 
   const refresh = () => {
-    const names = { ...ACTIVITIES.lecture, ...ACTIVITIES.maths };
+    const names = { ...activities().lecture, ...activities().maths };
     root.querySelector('.trip').innerHTML = buildSequence(S.mode, P.steps).map((t) => `<li>${names[t][0]}</li>`).join('');
     root.querySelectorAll('[data-subject]').forEach((el) => el.classList.toggle('hidden', S.mode !== 'mix' && S.mode !== el.dataset.subject));
     const summary = (id, text) => { root.querySelector(`[data-panel="${id}"] summary small`).textContent = text; };
     ['lecture', 'maths'].forEach((k) => {
-      const types = Object.keys(ACTIVITIES[k]);
+      const types = Object.keys(activities()[k]);
       summary(k, `${types.filter((t) => P.freq[t]).length} sur ${types.length}`);
     });
     summary('trip', `${P.steps} étapes`);
     const slots = subjectSlots(S.mode, P.steps);
     const warn = [];
-    [['lecture', 'français'], ['maths', 'maths']].forEach(([k, label]) => {
+    [['lecture', little ? 'lettres' : 'français'], ['maths', little ? 'nombres' : 'maths']].forEach(([k, label]) => {
       if (S.mode !== 'mix' && S.mode !== k) return;
       const pool = activityPool(k);
       const always = pool.filter((t) => P.freq[t] === 3).length;
       if (!pool.length) warn.push(`Aucune activité de ${label} n’est active.`);
       else if (always > slots[k]) warn.push(`${always} activités de ${label} sont sur « Toujours » pour ${plural(slots[k], 'place')} : elles seront tirées au sort.`);
     });
-    if (!dailyWords().length && S.mode !== 'maths') warn.push('Sans mots du jour, « Écouter un mot du jour » et « Phrase à trou » ne sont pas proposés.');
+    if (!little && !dailyWords().length && S.mode !== 'maths') warn.push('Sans mots du jour, « Écouter un mot du jour » et « Phrase à trou » ne sont pas proposés.');
     root.querySelector('.trip-warn').textContent = warn.join(' ');
   };
   const redraw = () => {
@@ -1876,10 +1926,94 @@ function renderPedagogy(root, open = []) {
     save();
     refresh();
   })));
-  root.querySelector('#daily').addEventListener('input', (e) => { S.dailyWords = e.target.value; save(); refresh(); });
+  if (!little) root.querySelector('#daily').addEventListener('input', (e) => { S.dailyWords = e.target.value; save(); refresh(); });
   root.querySelector('.redraw').addEventListener('click', () => { SFX.click(); refresh(); });
   root.querySelector('.reset-ped').addEventListener('click', () => { S.ped = presetFor(S.level); SFX.pop(); redraw(); });
   refresh();
+}
+
+// ================= Les joueurs et les niveaux =================
+function renderPlayers() {
+  const root = app.querySelector('.players');
+  root.innerHTML = `<h2>Qui joue ?</h2><div class="player-list">${PLAYERS.list.map((p) =>
+    `<button class="player-card ${p === player ? 'sel' : ''}" type="button" data-id="${esc(p.id)}" aria-pressed="${p === player}">${esc(p.name || 'Sans prénom')}</button>`).join('')}
+    <button class="player-card add" type="button">+ Ajouter un prénom</button></div>`;
+  root.querySelectorAll('[data-id]').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.id === player.id) SFX.click(); else changePlayers({ ...PLAYERS, current: b.dataset.id });
+  }));
+  root.querySelector('.add').addEventListener('click', addPlayer);
+}
+
+function addPlayer() {
+  SFX.click();
+  // des étoiles gagnées sans prénom : le parent dit si elles sont à cet enfant
+  const kept = PLAYERS.list.some((p) => !p.id) ? Object.keys(STAGES).filter((id) => totalStars({ worlds: {}, ...readSave(id, '') })) : [];
+  const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Ajouter un prénom"><form class="confirm-card player-form">
+    <label class="field"><span>Ton prénom</span><input name="prenom" maxlength="14" autocomplete="off" required></label>
+    ${kept.length ? '<label class="keep"><input type="checkbox" name="garder"> Reprendre les étoiles déjà gagnées sans prénom</label>' : ''}
+    <div class="row"><button class="btn ghost cancel" type="button">Annuler</button><button class="btn go">C’est moi !</button></div>
+  </form></div>`);
+  const form = ov.querySelector('form');
+  ov.querySelector('.cancel').addEventListener('click', () => ov.remove());
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const name = form.elements.prenom.value.trim();
+    const id = playerId(name);
+    if (!id) return;
+    const known = PLAYERS.list.find((p) => p.id === id);
+    const keep = !!(form.elements.garder && form.elements.garder.checked);
+    try {
+      if (keep) kept.filter((st) => !readSave(st, id)).forEach((st) => localStorage.setItem(storeKey(st, id), JSON.stringify({ ...readSave(st, ''), name })));
+    } catch (err) { return; }
+    // « Sans prénom » disparaît une fois ses étoiles reprises, ou s'il n'en avait pas
+    const list = PLAYERS.list.filter((p) => p.id || (kept.length && !keep));
+    if (!known) list.push({ id, name, stage: keep ? kept.includes(stage) ? stage : kept[0] : stage });
+    changePlayers({ current: id, list });
+  });
+  document.body.append(ov);
+  form.elements.prenom.focus();
+}
+
+function removePlayer() {
+  const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Retirer ce prénom"><div class="confirm-card">
+    <h3>Retirer ${esc(player.name)} ?<br><small>Ses étoiles et ses réglages, dans tous les niveaux, seront effacés de cet appareil.</small></h3>
+    <div class="row"><button class="btn go cancel" type="button">Garder</button><button class="btn ghost leave" type="button">Oui, effacer</button></div>
+  </div></div>`);
+  ov.querySelector('.cancel').addEventListener('click', () => ov.remove());
+  ov.querySelector('.leave').addEventListener('click', () => {
+    try {
+      Object.keys(STAGES).forEach((id) => localStorage.removeItem(storeKey(id, player.id)));
+      if (playerId((readJSON(STORE_KEY) || {}).name) === player.id) localStorage.removeItem(STORE_KEY);
+    } catch (e) { return; }
+    const list = PLAYERS.list.filter((p) => p !== player);
+    if (!list.length) list.push({ id: '', name: '', stage });
+    changePlayers({ current: list[0].id, list });
+  });
+  document.body.append(ov);
+}
+
+function renderStages() {
+  const root = app.querySelector('.stages');
+  root.innerHTML = `<h2>Choisis ton niveau</h2><div class="stage-list">${Object.entries(STAGES).map(([id, [name]]) => {
+    const saved = id === stage ? S : load(id);
+    return `<button class="stage-card ${id === stage ? 'sel' : ''}" type="button" data-id="${id}" aria-pressed="${id === stage}">${boatSVG(saved.boat)}${name}<small>⭐ ${totalStars(saved)}</small></button>`;
+  }).join('')}</div>`;
+  root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.id === stage) SFX.click(); else changeStage(b.dataset.id);
+  }));
+}
+
+// En maternelle, l'enfant choisit lui-même son aventure sans passer par les réglages
+function renderAdventures() {
+  const root = app.querySelector('.little-adventures');
+  if (!root) return;
+  root.classList.toggle('hidden', !isMaternelle());
+  root.innerHTML = `<span class="eyebrow">MATERNELLE</span><h2>On découvre quoi ?</h2><div>${[
+    ['lecture', 'A b C', 'L’île des lettres', 'J’écoute, je trouve la lettre'],
+    ['maths', '🐚 3', 'Le trésor à compter', 'Je compte les coquillages'],
+    ['mix', '⭐', 'Tout explorer', 'Des lettres et des nombres'],
+  ].map(([mode, toy, name, text]) => `<button class="adventure-pick" type="button" data-mode="${mode}"><span class="toy" aria-hidden="true">${toy}</span>${name}<small>${text}</small></button>`).join('')}</div>`;
+  root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; save(); SFX.good(); renderMap(); }));
 }
 
 // ================= Écran d'accueil =================
@@ -1899,11 +2033,14 @@ function renderHome() {
       </div>
       <div class="hero-art" aria-hidden="true"><img class="hero-island" src="assets/marine/tropical.webp" alt="" width="1448" height="1086"><div class="hero-boat">${boatSVG(S.boat)}</div><span class="hero-stamp">La curiosité<br>nous fait grandir ${nauticalIcon('star')}</span></div>
     </div>
+    <section class="players"></section>
+    <section class="stages"></section>
+    <section class="little-adventures"></section>
     <div class="preparation-head" id="preparation"><span class="eyebrow">L’ATELIER DU CAPITAINE</span><h2>On prépare ton voyage ?</h2><p>Choisis ton équipage et personnalise ton aventure.</p></div>
     <div class="setup">
       <fieldset class="setup-section captain-settings"><legend>${nauticalIcon('compass')} Le capitaine, c’est toi</legend>
-        <label class="field"><span>Ton prénom</span><input id="name" maxlength="14" autocomplete="off" value="${esc(S.name)}"></label>
-        <div class="field name-say-field"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
+        <div class="field"><span>Ton prénom</span>${player.id ? `<b class="captain-name">${esc(S.name)}</b><button class="seg-btn remove-player" type="button">Retirer ce prénom</button>` : '<button class="seg-btn name-me" type="button">+ Ajouter un prénom</button>'}</div>
+        <div class="field name-say-field ${player.id ? '' : 'no-name'}"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
       </fieldset>
       <fieldset class="setup-section boat-settings"><legend>${nauticalIcon('anchor')} Ton navire</legend>
         <div class="boat-maker"><div class="boat-preview"><div class="mini-sea"></div>${boatSVG(S.boat)}</div><div class="boat-opts">
@@ -1926,9 +2063,8 @@ function renderHome() {
     <footer class="game-footer">Les Îles Magiques <span>•</span> Un peu de magie, beaucoup de découvertes.<details><summary>Crédits des illustrations pédagogiques</summary><p>Pictogrammes Twemoji, Twitter et autres contributeurs, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details></footer>
   </section>`;
 
-  app.querySelector('#name').addEventListener('input', (e) => { S.name = e.target.value.trim(); S.nameSay = ''; save();
-    const say = app.querySelector('#name-say'); say.value = ''; say.placeholder = S.name;
-  });
+  if (player.id) app.querySelector('.remove-player').addEventListener('click', removePlayer);
+  else app.querySelector('.name-me').addEventListener('click', addPlayer);
   app.querySelector('#name-say').addEventListener('input', (e) => { S.nameSay = e.target.value.trim(); save(); });
   app.querySelector('.test-name').addEventListener('click', () => speak(`Bravo ${S.name} !`));
   app.querySelectorAll('.opt-row').forEach((row) => row.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -1948,6 +2084,9 @@ function renderHome() {
     g.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
   })));
   renderPedagogy(app.querySelector('.learning-settings'));
+  renderPlayers();
+  renderStages();
+  renderAdventures();
   app.querySelectorAll('.go-btn, .home-map').forEach((button) => button.addEventListener('click', () => { SFX.good(); renderMap(); }));
 
   const voiceSel = app.querySelector('#voice-name');
@@ -2036,8 +2175,8 @@ function renderHome() {
 }
 
 // ================= Carte des mers =================
-function totalStars() {
-  return Object.values(S.worlds).reduce((t, w) => t + (w.best || 0), 0);
+function totalStars(saved = S) {
+  return Object.values(saved.worlds).reduce((t, w) => t + (w.best || 0), 0);
 }
 function isUnlocked(i) {
   return i === 0 || !!(S.worlds[WORLDS[i - 1].id] || {}).done;
@@ -2078,10 +2217,10 @@ function renderMap() {
       </button>`;
     }).join('')}</div>
     </div>
-    <div class="chart-crew">${chartProfessor()}<p class="crew-bubble">Prêt,<br>capitaine ?</p></div>
+    <div class="chart-crew">${chartProfessor()}<p class="crew-bubble">En route,<br>capitaine !</p></div>
     <div class="chart-departure"><button class="btn big chart-continue" id="btn-continue">${nextIdx < 0 ? 'Repartir à l’aventure' : 'Continuer l’aventure'} <span aria-hidden="true">➜</span></button><span class="chart-destination">Cap sur ${CHART_LABELS[destination.id]} !</span></div>
     <p class="chart-notice" role="status" aria-live="polite"></p>
-    ${dailyWords().length ? `<details class="words-board">
+    ${dailyWords().length && !isMaternelle() ? `<details class="words-board">
       <summary>📚 Mes mots du jour</summary>
       <div class="word-chips">${dailyWords().map((w) => `<span class="wchip ${wordMastery(w)}">${esc(w)}</span>`).join('')}</div>
       <small><span class="wchip good">bien su</span> <span class="wchip learning">en cours</span> <span class="wchip hard">à revoir</span></small>
@@ -2269,17 +2408,18 @@ function enterStep() {
   const step = RUN.steps[RUN.index];
   const T = ROOM_TYPES[step.type];
   const q = T.make(S.level);
+  boatEl().classList.remove('answer-voyage');
   step.mistakes = 0;
   step.solved = false;
 
-  const el = h(`<div class="room" data-subject="${T.subject}">
-    <div class="exercise-meta"><span>${nauticalIcon(T.subject === 'lecture' ? 'book' : 'compass')} ${T.subject === 'lecture' ? 'L’escale lecture' : 'L’escale des nombres'}</span><span>${RUN.index + 1} / ${RUN.steps.length}</span></div>
+  const el = h(`<div class="room ${T.maternelle ? 'maternelle' : ''}" data-subject="${T.subject}">
+    <div class="exercise-meta"><span>${nauticalIcon(T.subject === 'lecture' ? 'book' : 'compass')} ${T.subject === 'lecture' ? (T.maternelle ? 'L’escale des lettres' : 'L’escale lecture') : 'L’escale des nombres'}</span><span>${RUN.index + 1} / ${RUN.steps.length}</span></div>
     <div class="guide">
       <span class="guide-face prof-face">${profSVG()}</span>
       <div class="bubble">
         <span class="bubble-text"></span>
         <button class="round-btn say" title="Écouter la consigne" aria-label="Écouter la consigne">${nauticalIcon('sound')}</button>
-        <button class="round-btn hint hidden" title="Un indice" aria-label="Afficher un indice">${nauticalIcon('star')}</button>
+        <button class="round-btn hint ${T.maternelle ? '' : 'hidden'}" title="Un indice" aria-label="Afficher un indice">${nauticalIcon('star')}</button>
         <button class="why-btn hidden">🤔 Pourquoi ?</button>
       </div>
     </div>
@@ -2303,15 +2443,28 @@ function enterStep() {
   const instr = T.instruction(q);
   say(instr);
   RUN.greeted = true;
-  setTimeout(() => speak(instr), 300);
+  // La consigne, puis le son à reconnaître. Un toucher entre les deux annule la suite : l'enfant a déjà commencé.
+  let turn = 0;
+  const ask = async (text) => {
+    const mine = ++turn;
+    speak(text);
+    if (!T.play) return;
+    await speechEnd(100);
+    if (mine === turn && el.isConnected && !step.solved) T.play(q);
+  };
+  el.addEventListener('click', () => { turn++; }, true);
+  setTimeout(() => { if (el.isConnected && !turn) ask(instr); }, 300);
 
-  el.querySelector('.say').addEventListener('click', () => speak(spoken));
+  el.querySelector('.say').addEventListener('click', () => ask(spoken));
+  const showHint = (hi) => {
+    if (hi.html) { hintBox.innerHTML = hi.html; hintBox.classList.remove('hidden'); restart(hintBox, 'bump'); }
+  };
   hintBtn.addEventListener('click', () => {
     const hi = T.hint(q);
     profMood(el, 'think', 4000);
     say(hi.show, hi.say);
     speak(hi.say || hi.show);
-    if (hi.html) { hintBox.innerHTML = hi.html; hintBox.classList.remove('hidden'); restart(hintBox, 'bump'); }
+    showHint(hi);
   });
 
   // « Pourquoi ? » : le prof explique la dernière erreur
@@ -2347,6 +2500,16 @@ function enterStep() {
       step.mistakes++;
       RUN.streak = 0;
       renderStreak();
+      if (T.maternelle) {
+        // pas de son d'échec : on montre tout de suite comment faire
+        const hi = T.hint(q);
+        SFX.pop();
+        profMood(el, 'think');
+        say(msg || hi.show, msg || hi.say);
+        speak(msg || hi.say);
+        showHint(hi);
+        return;
+      }
       SFX.bad();
       boatMood('oops');
       profMood(el, 'oops');
@@ -2369,9 +2532,10 @@ function enterStep() {
       if (step.solved) return;
       step.solved = true;
       api.clearWhy();
-      const stars = step.mistakes === 0 ? 3 : step.mistakes === 1 ? 2 : 1;
+      // en maternelle, on récompense la découverte, quel que soit le nombre d'essais
+      const stars = T.maternelle || step.mistakes === 0 ? 3 : step.mistakes === 1 ? 2 : 1;
       RUN.stars += stars;
-      if (step.mistakes === 0) RUN.streak++;
+      if (step.mistakes === 0 && !T.maternelle) RUN.streak++;
       if (T.track) T.track(q, step.mistakes === 0);
       renderStreak();
       updateRunStars();
@@ -2388,7 +2552,8 @@ function enterStep() {
 function showBravo(stars) {
   const isLast = RUN.index === RUN.steps.length - 1;
   const msg = pick(BRAVO).replace(' {name}', S.name ? ` ${S.name}` : '');
-  const sub = stars === 3 ? 'Parfait, du premier coup !' : stars === 2 ? 'Bien joué !' : 'Tu as réussi, bravo !';
+  const little = ROOM_TYPES[RUN.steps[RUN.index].type].maternelle;
+  const sub = little ? 'Tu as réussi !' : stars === 3 ? 'Parfait, du premier coup !' : stars === 2 ? 'Bien joué !' : 'Tu as réussi, bravo !';
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Escale réussie"><div class="bravo-card"><span class="eyebrow">UNE NOUVELLE DÉCOUVERTE !</span>
     <div class="bravo-av">${boatSVG(S.boat, 'happy')}</div>
     <h2 class="bravo-title">${esc(msg)}</h2>
@@ -2400,7 +2565,7 @@ function showBravo(stars) {
   </div></div>`);
   document.body.append(ov);
   for (let i = 0; i < stars; i++) setTimeout(() => SFX.star(i), 300 + i * 280);
-  speak(msg);
+  speak(msg, { queue: little }); // en maternelle, la voix finit d'abord de redire la bonne réponse
   ov.querySelector('.next').addEventListener('click', () => {
     ov.remove();
     goToNextStep();
@@ -2455,7 +2620,7 @@ function renderTreasure() {
   stage.replaceChildren(el);
   stage.classList.remove('away');
   scrollTo(0, 0);
-  speak('Tu es arrivée sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+  speak('Te voilà sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
   RUN.busy = true;
   sleep(400).then(() => sailToIsland(el.querySelector('.treasure-isle'), 0.85));
 

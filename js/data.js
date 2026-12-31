@@ -142,10 +142,10 @@ const OOPS = ['Oups ! Des rochers ! Essaie une autre île 😉', 'Presque ! Rega
 // --- Répliques du professeur ({prof} : son nom, {catch} : sa phrase fétiche) ---
 const PROF = {
   hello: ['Bonjour{name} ! Je suis {prof}. Je t’accompagne pendant tout le voyage !'],
-  map: ['Choisis une mer{name}, je viens avec toi !', 'Prêt pour l’aventure{name} ? Moi, oui !', 'Quelle mer allons-nous explorer aujourd’hui ?'],
+  map: ['Choisis une mer{name}, je viens avec toi !', 'On part à l’aventure{name} ? Moi, je viens !', 'Quelle mer allons-nous explorer aujourd’hui ?'],
   start: ['C’est parti{name} ! Je suis là si tu as besoin.', 'En avant, moussaillon ! Je te donnerai un coup de tentacule.'],
   cheer: ['Tu vas y arriver, je le sais !', 'Prends ton temps, on n’est pas pressés.', 'Touche 💡 et je te donne un indice !', 'Se tromper, c’est comme ça qu’on apprend !'],
-  bravo: ['Continue comme ça !', 'Quel cerveau !', 'Tu es un vrai savant !', '{catch}', '{catch}'],
+  bravo: ['Continue comme ça !', 'Quel cerveau !', 'Tu en sais, des choses !', '{catch}', '{catch}'],
   treasure: ['Tu as réussi tout le voyage ! Quelle aventure ! {catch}'],
 };
 const profLine = (key) => pick(PROF[key]).replace('{name}', S.name ? ` ${S.name}` : '')
@@ -268,7 +268,27 @@ const ACTIVITIES = {
   },
 };
 
+// En maternelle (MS, GS), d'autres activités : l'enfant ne lit pas encore
+const ACTIVITIES_MATERNELLE = {
+  lecture: {
+    petiteLettre: ['Première lettre en majuscule', 'J’entends « po… » de pomme, je trouve P'],
+    petitePaire: ['Première lettre en minuscule', 'J’entends « po… » de pomme, je trouve p'],
+  },
+  maths: {
+    petitCompte: ['Compter une collection', 'Je touche chaque coquillage, puis je choisis le nombre'],
+    petiteCollection: ['Construire une collection', 'Je mets 4 coquillages dans le bateau'],
+  },
+};
+// Les niveaux de l'accueil : [nom, classes qu'il contient, la première par défaut]
+const STAGES = {
+  maternelle: ['Maternelle', ['MS', 'GS']],
+  cp: ['CP', ['CP']],
+  ce1: ['CE1', ['CE1']],
+};
+
 const LEVEL_PRESETS = {
+  MS: { steps: 4, nmax: 5, choices: 2, freq: { petiteLettre: 2, petitePaire: 0, petitCompte: 2, petiteCollection: 2 } },
+  GS: { steps: 6, nmax: 10, choices: 3, freq: { petiteLettre: 2, petitePaire: 2, petitCompte: 2, petiteCollection: 2 } },
   CP: {
     steps: 6, rounds: 3, natures: ['d', 'n', 'v'],
     nmax: 59, hmax: 199, choices: 3, ops: ['+', '-'], calcMax: 20, carry: true,

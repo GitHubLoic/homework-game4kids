@@ -84,7 +84,15 @@ function lister() {
   all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { small: false }));
   [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
   all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
-  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...OOPS, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", 'Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !', 'Tu es arrivée sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...OOPS, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", 'Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !', 'Te voilà sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+
+  // Maternelle
+  const { petiteLettre: L, petitCompte: N, petiteCollection: C } = ROOM_TYPES;
+  all(L.instruction(), N.instruction(), 'Comptons ensemble. Remplis une place pour chaque coquillage du modèle. Touche les places pour les remplir.',
+    'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide.', 'Bravo, tu as trouvé la lettre qui ne se prononce pas ! Bravo ! Oui !');
+  mid('Écoute le début du mot', 'Tu as trouvé la première lettre du mot');
+  Object.values(LETTER_CLUES).forEach(([w]) => fin(w));
+  upTo(0, 10).forEach((n) => { const x = plural(n, 'coquillage'); fin(x); all(`Il y a ${x} en tout. Prépare ${x} dans le bateau. Il faut ${x}. Ajoute encore ${x}. Retire ${x}.`); });
   Object.values(PROFS).forEach((p) => all(`Je suis ${p.intro}.`));
   WORLDS.forEach((w) => mid(`Tu as gagné ${w.rewardName}`));
   return [...list];
@@ -100,9 +108,10 @@ function verifier() {
     speak(t); GameVoice.speak = old;
   };
   S.voice = true; S.profVoices = {};
-  ['CP', 'CE1'].forEach((level) => {
+  Object.keys(LEVEL_PRESETS).forEach((level) => {
+    S.level = level;
     S.ped = presetFor(level);
-    Object.entries(ROOM_TYPES).forEach(([type, T]) => {
+    Object.entries(ROOM_TYPES).filter(([, T]) => !!T.maternelle === isMaternelle()).forEach(([type, T]) => {
       for (let n = 0; n < 1200; n++) {
         const q = T.make(level);
         said(T.instruction(q), type);
@@ -116,6 +125,9 @@ function verifier() {
           natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v']); said(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
           coffre: () => { said(`Tu as chargé ${rand(0, 99)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des cubes.`, type); return [{ d: d(), u: d() }]; },
           coffre100: () => { said(`Tu as chargé ${rand(0, 999)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des blocs.`, type); return [{ c: d(), d: d(), u: d() }]; }, ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
+          petiteLettre: () => { said(`Bravo ! Tu as trouvé la première lettre du mot ${LETTER_CLUES[q.answer][0]}.`, type); return []; },
+          petitCompte: () => { said(`${q.n}. Il y a ${plural(q.n, 'coquillage')} en tout.`, type); return []; },
+          petiteCollection: () => { const x = plural(rand(0, 10), 'coquillage'); said(`${x}. Ajoute encore ${x}. Retire ${x}.`, type); return []; }, petitePaire: () => [],
         }[type] || (() => q.options.filter((o) => o !== q.answer && o !== q.n && o !== q.ans && o !== q.word));
         wrongs().forEach((w) => said(T.explain(q, w).say, type));
       }
