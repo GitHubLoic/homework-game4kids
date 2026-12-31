@@ -469,7 +469,7 @@ function explainNumber3(n, wrong) {
     return {
       show: `${n} s’écrit avec 3 chiffres seulement ! ☝️`,
       html: `<div class="ex-pair">${numberCard3HTML(n, 'Le bon nombre ✅')}
-        <div class="ex-num"><small>Ton choix ❌</small><div class="ex-digits">${wrong}</div><span>trop de chiffres !</span></div></div>
+        <div class="ex-num"><small>Ton idée</small><div class="ex-digits">${wrong}</div><span>trop de chiffres !</span></div></div>
         <p class="ex-note">On ne colle pas ${N.c * 100} et ${r} ! ${cduText(n)} : chaque chiffre a <b>une seule</b> case.</p>`,
       say: `Ce nombre s'écrit avec trois chiffres seulement. On ne colle pas les deux morceaux. ${n}, c'est ${cduText(n)}.`,
     };
@@ -479,7 +479,7 @@ function explainNumber3(n, wrong) {
   const where = 'À gauche les centaines, au milieu les dizaines, à droite les unités.';
   return {
     show: mixed ? 'Attention, tu as mélangé l’ordre des chiffres ! 🔄' : `${n}, c’est ${cduText(n)} 👇`,
-    html: `<div class="ex-pair">${numberCard3HTML(n, 'Le bon nombre ✅')}${numberCard3HTML(wrong, 'Ton choix ❌')}</div>
+    html: `<div class="ex-pair">${numberCard3HTML(n, 'Le bon nombre ✅')}${numberCard3HTML(wrong, 'Ton idée')}</div>
       <p class="ex-note">${where}</p>`,
     say: `${mixed ? 'Attention, tu as mélangé l’ordre des chiffres. ' : ''}${n}, c'est ${cduText(n)}. ${where} Toi, tu as choisi ${wrong}, c'est ${cduText(wrong)}.`,
   };
@@ -845,7 +845,7 @@ function explainNumber(n, wrong) {
   const where = `Le chiffre de gauche, ce sont les dizaines : ${plural(N.d, 'barre')} de dix. Le chiffre de droite, ce sont les unités : ${plural(N.u, 'cube')}.`;
   return {
     show: swapped ? 'Attention, tu as inversé les dizaines et les unités ! 🔄' : `${n}, c’est ${duText(n)} 👇`,
-    html: `<div class="ex-pair">${numberCardHTML(n, 'Le bon nombre ✅')}${numberCardHTML(wrong, 'Ton choix ❌')}</div>
+    html: `<div class="ex-pair">${numberCardHTML(n, 'Le bon nombre ✅')}${numberCardHTML(wrong, 'Ton idée')}</div>
       <p class="ex-note">${where}</p>`,
     say: `${swapped ? 'Attention, tu as inversé les dizaines et les unités. ' : ''}${n}, c'est ${duText(n)}. ${where} Toi, tu as choisi ${wrong}, c'est ${duText(wrong)}.`,
   };
@@ -865,7 +865,7 @@ function explainWord(right, wrong, fmt = (w) => w) {
   return {
     show: 'Les deux mots se ressemblent… regarde les lettres en couleur 👀',
     html: `<div class="ex-pair">
-      <div class="ex-word"><small>Ton choix ❌</small><span>${markDiff(fmt(wrong), fmt(right), 'bad')}</span></div>
+      <div class="ex-word"><small>Ton idée</small><span>${markDiff(fmt(wrong), fmt(right), 'bad')}</span></div>
       <div class="ex-word"><small>Le bon mot ✅</small><span>${markDiff(fmt(right), fmt(wrong), 'good')}</span></div>
     </div>`,
     say: `Tu as choisi ${wrong}. Le bon mot, c'est ${right}. Les deux se ressemblent, mais regarde bien les lettres en couleur : elles changent tout !`,
@@ -1015,7 +1015,7 @@ const ROOM_TYPES = {
       return {
         show: 'Relis bien le morceau en couleur 👇',
         html: `<div class="sentence ex-sentence">${mk('n')}${words.n.endsWith('’') ? '' : ' '}${mk('s')} ${mk('a')}.</div>
-          <div class="ex-pair"><div class="ex-word"><small>La phrase ✅</small>${sceneHTML(q.correct)}</div><div class="ex-word"><small>Ton île ❌</small>${sceneHTML(o)}</div></div>`,
+          <div class="ex-pair"><div class="ex-word"><small>La phrase ✅</small>${sceneHTML(q.correct)}</div><div class="ex-word"><small>Ton île</small>${sceneHTML(o)}</div></div>`,
         say,
       };
     },
@@ -1200,7 +1200,7 @@ const ROOM_TYPES = {
           if (g.plural !== plural) {
             restart(boatEl(), 'bonk');
             const det = g.pieces.find((p) => p.kind === 'det').t.toLowerCase();
-            api.fail(`Non ! « ${det} », c'est un petit mot du ${g.plural ? 'pluriel : il y en a plusieurs' : 'singulier : il n’y en a qu’un'}.`, { g });
+            api.fail(`Regarde bien ! « ${det} », c'est un petit mot du ${g.plural ? 'pluriel : il y en a plusieurs' : 'singulier : il n’y en a qu’un'}.`, { g });
             await sleep(450);
             if (stillHere(run)) await sailHome();
             return;
@@ -1308,7 +1308,7 @@ const ROOM_TYPES = {
             const i = Number(b.dataset.i);
             if (g.words[i].k !== g.kind) {
               restart(b, 'shake');
-              api.fail(`Non ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, { g, i });
+              api.fail(`Regarde bien ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, { g, i });
               return;
             }
             b.classList.remove('tappable');
@@ -1373,7 +1373,7 @@ const ROOM_TYPES = {
           const g = q.items[q.cur];
           if (k !== g.kind) {
             restart(isle, 'shake');
-            api.fail(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, { g, k });
+            api.fail(`Ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, { g, k });
             return;
           }
           isle.classList.add('chosen-ok');
@@ -1430,7 +1430,7 @@ const ROOM_TYPES = {
       const N = digits(q.n);
       return {
         show: `Pour ${q.n} : ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
-        html: `<div class="ex-pair">${numberCardHTML(q.n, 'Il faut ✅')}${numberCardHTML(d * 10 + u, 'Dans ta cale ❌')}</div>
+        html: `<div class="ex-pair">${numberCardHTML(q.n, 'Il faut ✅')}${numberCardHTML(d * 10 + u, 'Dans ta cale')}</div>
           <p class="ex-note">Le chiffre de gauche dit combien de <b class="ex-d">barres de 10</b>, celui de droite combien de <b class="ex-u">cubes</b>.</p>`,
         say: `Pour faire ${q.n}, il faut ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, il y a ${plural(d, 'barre')} et ${plural(u, 'cube')}, ça fait ${d * 10 + u}.`,
       };
@@ -1449,7 +1449,7 @@ const ROOM_TYPES = {
       const got = c * 100 + d * 10 + u;
       return {
         show: `Pour ${q.n} : ${plural(N.c, 'plaque')} de 100, ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
-        html: `<div class="ex-pair">${numberCard3HTML(q.n, 'Il faut ✅')}${numberCard3HTML(got, 'Dans ta cale ❌')}</div>
+        html: `<div class="ex-pair">${numberCard3HTML(q.n, 'Il faut ✅')}${numberCard3HTML(got, 'Dans ta cale')}</div>
           <p class="ex-note">Le 1er chiffre dit combien de <b class="ex-c">plaques de 100</b>, le 2e combien de <b class="ex-d">barres de 10</b>, le 3e combien de <b class="ex-u">cubes</b>.</p>`,
         say: `Pour faire ${q.n}, il faut ${plural(N.c, 'plaque')} de cent, ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, ça fait ${got}.`,
       };
@@ -1508,7 +1508,7 @@ const ROOM_TYPES = {
         show: `${q.n}, ça se lit « ${numberWords(q.n)} » 👇`,
         html: `<div class="ex-pair">
           <div class="ex-word"><small>Le bon ✅</small><div class="ex-digits">${digits3HTML(q.n)}</div><span class="ex-nw">${wordsSplitHTML(q.n)}</span></div>
-          <div class="ex-word"><small>Ton choix ❌</small><div class="ex-digits">${digits3HTML(w)}</div><span class="ex-nw">${wordsSplitHTML(w)}</span></div>
+          <div class="ex-word"><small>Ton idée</small><div class="ex-digits">${digits3HTML(w)}</div><span class="ex-nw">${wordsSplitHTML(w)}</span></div>
         </div><p class="ex-note">On lit d’abord les centaines, puis le reste.</p>`,
         say: `Le bon nombre se lit ${q.n}. Toi, tu as choisi ${w}.`,
       };
@@ -2174,7 +2174,7 @@ function renderHome() {
     const report = app.querySelector('.sound-report');
     const lines = [];
     const show = () => { report.innerHTML = lines.map(esc).join('<br>'); report.classList.remove('hidden'); };
-    const attempt = (label, fn) => { try { fn(); } catch (e) { lines.push(`❌ ${label} : ${e.message}`); } };
+    const attempt = (label, fn) => { try { fn(); } catch (e) { lines.push(`⚠️ ${label} : ${e.message}`); } };
     let x = null;
     attempt('Bruitages', () => {
       x = SFX.ctx();
@@ -2195,9 +2195,9 @@ function renderHome() {
       lines.push(gameVoiceReady() ? '🗣️ Voix : voix du jeu'
         : `🗣️ Voix : ${frenchVoices().length} voix françaises (${speechSynthesis.getVoices().length} en tout), choisie : ${v ? v.name : 'celle par défaut'}`);
       const u = speak(`Bonjour ${S.name || ''} ! Tu m'entends bien ?`, { force: true });
-      if (!u) { lines.push('❌ La phrase n’a pas pu être créée'); return; }
+      if (!u) { lines.push('⚠️ La phrase n’a pas pu être créée'); return; }
       u.onstart = () => { started = true; lines.push('✅ La voix parle'); show(); };
-      u.onerror = (e) => { lines.push(`❌ Erreur de la voix : ${e.error}`); show(); };
+      u.onerror = (e) => { lines.push(`⚠️ La voix : ${e.error}`); show(); };
     });
     setTimeout(() => {
       if (!started) lines.push(`⚠️ La voix ne démarre pas (voix du jeu : ${GameVoice.state()})`);
@@ -2345,7 +2345,7 @@ function startWorld(w) {
   const run = {
     w,
     steps: buildSequence(S.mode, Aides.on('court') ? Math.min(3, S.ped.steps) : S.ped.steps).map((type, i) => ({ type, name: w.steps[i] })),
-    index: 0, stars: 0, streak: 0, busy: true, zone: ZONES[w.id][0],
+    index: 0, stars: 0, busy: true, zone: ZONES[w.id][0],
   };
   RUN = run;
   setTheme(w);
@@ -2355,7 +2355,6 @@ function startWorld(w) {
     <header class="topbar">
       <button class="icon-btn" id="btn-map" title="Carte des mers" aria-label="Retour à la carte des mers">${nauticalIcon('compass')}</button>
       <div class="track" id="track"></div>
-      <div id="streak"></div>
       <div class="star-count" id="run-stars">${nauticalIcon('star')} 0</div>
       <button class="icon-btn" id="btn-sound" title="Son"></button>
     </header>
@@ -2419,11 +2418,6 @@ function updateRunStars() {
   const el = document.getElementById('run-stars');
   el.innerHTML = `${nauticalIcon('star')} ${RUN.stars}`;
   restart(el, 'bump');
-}
-
-function renderStreak() {
-  const el = document.getElementById('streak');
-  el.innerHTML = RUN.streak >= 2 ? `<div class="streak" title="${RUN.streak} étapes d’affilée sans erreur">🔥 ${RUN.streak}</div>` : '';
 }
 
 function confirmQuit() {
@@ -2544,8 +2538,6 @@ function enterStep() {
       if (step.solved) return;
       step.mistakes++;
       Carnet.wrong(step, q, wrong);
-      RUN.streak = 0;
-      renderStreak();
       if (T.maternelle) {
         // pas de son d'échec : on montre tout de suite comment faire
         const hi = T.hint(q);
@@ -2581,10 +2573,8 @@ function enterStep() {
       // en maternelle, on récompense la découverte, quel que soit le nombre d'essais
       const stars = T.maternelle || step.mistakes === 0 ? 3 : step.mistakes === 1 ? 2 : 1;
       RUN.stars += stars;
-      if (step.mistakes === 0 && !T.maternelle) RUN.streak++;
       if (T.track) T.track(q, step.mistakes === 0);
       Carnet.record(step, q);
-      renderStreak();
       updateRunStars();
       SFX.good();
       boatMood('happy');
@@ -2619,14 +2609,13 @@ function showBravo(stars) {
   const isLast = RUN.index === RUN.steps.length - 1;
   const msg = pick(BRAVO).replace(' {name}', S.name ? ` ${S.name}` : '');
   const little = ROOM_TYPES[RUN.steps[RUN.index].type].maternelle;
-  const sub = little ? 'Tu as réussi !' : stars === 3 ? 'Parfait, du premier coup !' : stars === 2 ? 'Bien joué !' : 'Tu as réussi, bravo !';
+  const sub = RUN.steps[RUN.index].mistakes && !little ? 'Tu as cherché, et tu as trouvé !' : 'Tu as trouvé !';
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Escale réussie"><div class="bravo-card"><span class="eyebrow">UNE NOUVELLE DÉCOUVERTE !</span>
     <div class="bravo-av">${boatSVG(S.boat, 'happy')}</div>
     <h2 class="bravo-title">${esc(msg)}</h2>
     <div class="bravo-stars">${[0, 1, 2].map((i) => `<span class="bstar ${i < stars ? '' : 'off'}" style="--d:${0.25 + i * 0.28}s">${nauticalIcon('star')}</span>`).join('')}</div>
     <p class="bravo-sub">${sub} ${esc(profLine('bravo'))}</p>
     <span class="bravo-prof">${profSVG('happy')}</span>
-    ${RUN.streak >= 3 ? `<p class="bravo-streak">🔥 ${RUN.streak} étapes d’affilée sans erreur !</p>` : ''}
     <button class="btn big go pulse next">${isLast ? 'Vers l’île au trésor ! 🏝️' : 'On met les voiles ! ⛵'}</button>
   </div></div>`);
   document.body.append(ov);

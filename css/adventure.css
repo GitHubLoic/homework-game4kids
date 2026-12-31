@@ -201,7 +201,6 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 .bravo-sub { font-size: 17px; color: #648084; line-height: 1.5; margin: 6px 0; max-width: 380px; }
 .bravo-prof { position: relative; right: auto; bottom: auto; width: 185px; margin: 0 auto 10px; transform: none; }
 .bravo-card .next { width: 100%; font-size: 20px; white-space: normal; }
-.bravo-streak { color: #9b742d; font-size: 16px; margin-bottom: 14px; }
 .dialog-emblem { font-size: 54px; margin-bottom: 10px; }
 .confirm-card h3 { font-size: 26px; line-height: 1.3; }
 .confirm-card h3 small { display: block; margin-top: 10px; color: #6f8585; font-size: 16px; line-height: 1.5; font-weight: 500; }

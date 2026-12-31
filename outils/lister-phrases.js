@@ -69,11 +69,11 @@ function lister() {
 
   // Nature des mots
   GRAMMAR_SENTENCES.map(parseGrammar).forEach((words) => {
-    words.forEach((w, i) => { all(`Oui ! Non ! ${wordNature(words, i)}`); if ('dnvapr'.includes(w.k)) all(natureClue(words, i)); });
+    words.forEach((w, i) => { all(`Oui ! Regarde bien ! ${wordNature(words, i)}`); if ('dnvapr'.includes(w.k)) all(natureClue(words, i)); });
     ['d', 'n', 'v', 'a', 'p', 'r'].forEach((k) => { const same = words.filter((w) => w.k === k); if (same.length > 1) all(`Oui ! Les ${NATURES[k].many} sont ${same.map((w) => w.t.toLowerCase()).join(' et ')}.`); });
   });
   ['d', 'n', 'v', 'a', 'p', 'r'].forEach((k) => {
-    all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Non, ce n’est pas ${NATURES[k].a}.`, `Trouve ${NATURES[k].one} de la phrase !`);
+    all(NATURE_TIPS[k], `Toi, tu cherches ${NATURES[k].a}. Tu as choisi ${NATURES[k].label}.`, `Ce n’est pas ${NATURES[k].a}.`, `Trouve ${NATURES[k].one} de la phrase !`);
     [2, 3].forEach((n) => all(`Trouve les ${n} ${NATURES[k].many} de la phrase !`));
   });
 
@@ -172,8 +172,8 @@ function verifier() {
         const wrongs = {
           phrase: () => q.distractors, ordreMots: () => q.words.map((_, pos) => ({ pos, w: pick(q.words) })),
           indices: () => q.items.flatMap((g) => { said(clueSay(g), type); return [{ g }, ...g.pieces.filter((p) => !p.clue).map((piece) => ({ g, piece }))]; }),
-          trouveNature: () => q.items.map((g) => { const i = rand(0, g.words.length - 1); said(`Non ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, type); return { g, i }; }),
-          natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v', 'a', 'p', 'r']); said(`Non, ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
+          trouveNature: () => q.items.map((g) => { const i = rand(0, g.words.length - 1); said(`Regarde bien ! ${wordNature(g.words, i)} Toi, tu cherches ${NATURES[g.kind].a}.`, type); return { g, i }; }),
+          natureMot: () => q.items.map((g) => { const k = pick(['d', 'n', 'v', 'a', 'p', 'r']); said(`Ce n’est pas ${NATURES[k].a}. ${natureClue(g.words, g.target)}`, type); return { g, k }; }),
           coffre: () => { said(`Tu as chargé ${rand(0, 99)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des cubes.`, type); return [{ d: d(), u: d() }]; },
           coffre100: () => { said(`Tu as chargé ${rand(0, 999)}. Il en faut ${q.n} ! ${pick(['Ajoute', 'Enlève'])} des blocs.`, type); return [{ c: d(), d: d(), u: d() }]; }, ordre: () => q.target.slice(1).map((x, i) => ({ pos: i, n: x })),
           monnaie: () => Array.from({ length: 3 }, () => { const got = rand(0, 999) * 10; said(`Tu as mis ${priceText(got)}. Il faut payer ${priceText(q.n)}.`, type); return { got }; }),

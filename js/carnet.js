@@ -18,7 +18,7 @@ const DOMAINS = {
 const LEVELS_OF_SKILL = {
   acquis: ['Acquis', 'au moins 8 réussites du premier coup sur 10'],
   construit: ['Se construit', 'entre 5 et 8 réussites du premier coup sur 10'],
-  travail: ['À travailler', 'moins de 5 réussites du premier coup sur 10'],
+  travail: ['À accompagner', 'moins de 5 réussites du premier coup sur 10'],
   peu: ['Pas assez de questions', `moins de ${ENOUGH} questions : on ne conclut pas`],
 };
 
@@ -63,10 +63,10 @@ const Carnet = (() => {
     if (type === 'jumelles') return `${q.letter || q.ans} confondu avec ${w}`;
     if (typeof w === 'number' && typeof right === 'number') {
       const [a, b] = [w, right].map((x) => String(x));
-      if (type === 'probleme' && [q.a + q.b, q.a - q.b, q.a * q.b].includes(w)) return 'opération mal choisie';
+      if (type === 'probleme' && [q.a + q.b, q.a - q.b, q.a * q.b].includes(w)) return 'le choix de l’opération';
       if (a !== b && b.length > 1 && [...a].sort().join() === [...b].sort().join()) return 'chiffres inversés';
       if (type === 'fois' && !q.hole && Math.abs(w - right) === q.b) return 'un paquet de trop ou de moins';
-      return { 1: 'erreur de 1', 10: 'erreur de 10', 100: 'erreur de 100' }[Math.abs(w - right)] || '';
+      return { 1: 'un écart de 1', 10: 'un écart de 10', 100: 'un écart de 100' }[Math.abs(w - right)] || '';
     }
     return typeof w === 'string' && typeof right === 'string' && Math.max(w.length, right.length) < 16 ? `« ${right} » confondu avec « ${w} »` : '';
   }
@@ -126,7 +126,7 @@ const Carnet = (() => {
     const say = (status, text) => { const l = names(status); if (l.length) out.push(`${text} : ${listText(l)}.`); };
     say('acquis', 'Ce qui est solide');
     say('construit', 'Ce qui se construit');
-    say('travail', 'Ce qui reste à travailler');
+    say('travail', 'Là où un coup de main aidera');
     const better = list.filter((x) => x.better).map((x) => `«\u00a0${x.name}\u00a0»`);
     if (better.length) out.push(`En progrès ces derniers temps : ${listText(better)}.`);
     if (list.every((x) => x.status === 'peu')) out.push(`Il faut au moins ${ENOUGH} exercices d’une même activité pour en dire plus.`);
@@ -147,13 +147,13 @@ const Carnet = (() => {
   const dateText = (d) => d.split('-').reverse().join('/');
   function row(x) {
     const details = [
-      x.weak.length ? `À revoir : ${x.weak.map(([k, [n, ok]]) => `${esc(k)} (${ok} sur ${n})`).join(', ')}.` : '',
-      x.errors.length ? `Erreurs qui reviennent : ${x.errors.map(([k, n]) => `${esc(k)} (${n} fois)`).join(', ')}.` : '',
+      x.weak.length ? `À reprendre ensemble : ${x.weak.map(([k]) => esc(k)).join(', ')}.` : '',
+      x.errors.length ? `Ce qui se mélange encore : ${x.errors.map(([k]) => esc(k)).join(', ')}.` : '',
       x.helped ? 'Résultats obtenus surtout avec une aide en marche.' : '',
       x.better ? 'En progrès.' : '',
     ].filter(Boolean).join(' ');
     return `<li class="skill ${x.status}"><div><b>${esc(x.name)}</b>${details ? `<small>${details}</small>` : ''}</div>
-      <span class="skill-score">${x.status === 'peu' ? `${plural(x.n, 'question')}` : `${x.ok} sur ${x.n}`}</span><span class="skill-state">${LEVELS_OF_SKILL[x.status][0]}</span></li>`;
+      <span class="skill-score">${plural(x.n, 'exercice')}</span><span class="skill-state">${LEVELS_OF_SKILL[x.status][0]}</span></li>`;
   }
   function render(level = stage, who = player.id) {
     stopSpeaking();
@@ -180,7 +180,7 @@ const Carnet = (() => {
         <p>Un petit voyage par jour vaut mieux qu’un long le week-end.</p>
         ${mine ? '<button class="seg-btn plan no-print" type="button">Mettre ces activités à chaque voyage</button><small class="plan-done" role="status"></small>' : ''}</div>` : ''}
       ${Object.entries(DOMAINS).map(([domain, types]) => { const some = types.map((t) => list.find((x) => x.type === t)).filter(Boolean); return some.length ? `<div class="carnet-card"><h2>${domain}</h2><ul class="skills">${some.map(row).join('')}</ul></div>` : ''; }).join('')}
-      ${words.length ? `<div class="carnet-card"><h2>Mots du jour à revoir</h2><p class="hard-words">${words.map(esc).join(' · ')}</p></div>` : ''}
+      ${words.length ? `<div class="carnet-card"><h2>Mots du jour à relire ensemble</h2><p class="hard-words">${words.map(esc).join(' · ')}</p></div>` : ''}
       ${Observer.reportHTML(data, mine && !isMaternelle())}
       <div class="carnet-card legend"><h2>Comment lire ce carnet</h2><p>On compte les exercices réussis <b>du premier coup</b>, parmi les ${PERIOD} derniers de chaque activité.</p>
         <ul>${Object.values(LEVELS_OF_SKILL).map(([name, text]) => `<li><b>${name}</b> : ${text}.</li>`).join('')}</ul>

@@ -209,7 +209,7 @@ const CE1_ROOMS = {
       const card = (t, label) => `<div class="ex-word"><small>${label}</small>${clockHTML(t)}<b>${hourText(t)}</b></div>`;
       return {
         show: rule,
-        html: `<div class="ex-pair">${card(q.ans, 'La bonne ✅')}${card(w, 'Ton choix ❌')}</div><p class="ex-note">Regarde d’abord la grande aiguille bleue, puis la petite orange.</p>`,
+        html: `<div class="ex-pair">${card(q.ans, 'La bonne ✅')}${card(w, 'Ton idée')}</div><p class="ex-note">Regarde d’abord la grande aiguille bleue, puis la petite orange.</p>`,
         say: `${rule} Il est ${hourText(q.ans)}. Toi, tu as choisi ${hourText(w)}.`,
       };
     },

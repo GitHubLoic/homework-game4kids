@@ -152,6 +152,7 @@ require('./navigateur.cjs')(async (open) => {
       const cp = lists('CP');
       return [swap({ c: 1, d: 15, u: 6, ans: 256 }), swap({ c: 1, d: 2, u: 13, ans: 133 }), twos(7), twos(12), twos(89), twos(40), lists('CE1').filter((x) => cp.includes(x))];
     }), [[1, 10, 0], [0, 1, 10], [4, 1], [6, 0], [5, 1], [5, 0], []]);
+    assert.ok(await page.evaluate(() => Array.from({ length: 40 }, () => Observer.TESTS.sons.make()).flat().every((q) => ['mots pareils', ...Object.keys(TWINS).map((k) => twinName(k).replace(' / ', ' et '))].includes(q.tag))));
     // une paire qui se confond à l'œil seulement n'a pas de mots à écouter, et l'inverse
     assert.deepEqual(await page.evaluate(() => ['un', 'pq', 'chj'].map((k) => { S.ped.jumelles = [k]; return [...new Set(Array.from({ length: 100 }, () => (ROOM_TYPES.jumelles.make().letter ? 'œil' : 'oreille')))].join(); })), ['œil', 'œil', 'oreille']);
   };

@@ -4,7 +4,7 @@
 // Ce n'est pas un test étalonné : le bilan compte des réponses, il ne nomme jamais un trouble et n'en écarte aucun.
 // Pendant l'épreuve, rien ne dit si la réponse est juste : une correction changerait les réponses suivantes.
 const Observer = (() => {
-  const twinTag = (pair) => `${pair[0]} et ${pair[1]}`;
+  const twinTag = (pair) => twinName(pair).replace(' / ', ' et ');
   // des questions tirées sans répéter deux fois de suite la même
   const draw = (n, make) => { const out = []; for (let i = 0; i < 200 && out.length < n; i++) { const q = make(out.length); if (!out.some((x) => x.id === q.id)) out.push(q); } return out; };
   const TESTS = {
@@ -177,7 +177,7 @@ const Observer = (() => {
       const helped = own.slice(at + 1).pop();
       const seen = Object.entries(plain.tags).filter(([, [n, ok]]) => ok < n).sort((a, b) => (b[1][0] - b[1][1]) - (a[1][0] - a[1][1])).slice(0, 4);
       const details = [
-        seen.length ? `Erreurs : ${seen.map(([t, [n, ok]]) => `${esc(t)} (${t[0] === '«' ? `${n} fois` : `${n - ok} sur ${n}`})`).join(', ')}.` : '',
+        seen.length ? `Ce qui se mélange : ${seen.map(([t, [n, ok]]) => `${esc(t)} (${t[0] === '«' ? `${n} fois` : `${n - ok} sur ${n}`})`).join(', ')}.` : '',
         plain.extra ? `${plural(plain.extra, 'image')} en trop.` : '',
         T.chance && plain.ok < plain.n ? `En répondant au hasard, on en réussit environ ${T.chance}.` : '',
       ].filter(Boolean).join(' ');

@@ -481,7 +481,7 @@ const MATHS_ROOMS = {
       const card = (f, label) => `<div class="ex-word"><small>${label}</small>${shareHTML(f, q.shape)}${fractionHTML(f)}</div>`;
       const [n, d] = q.ans.split('/').map(Number);
       const say = q.mode === 'comparer' ? 'Regarde la partie coloriée : la plus grande partie, c’est la plus grande fraction.' : `Le tout est partagé en ${d} parts égales. On en colorie ${n}. C’est ${fractionWords(n, d)}.`;
-      return { show: 'Compare les deux dessins 👇', html: `<div class="ex-pair">${card(q.ans, 'La bonne ✅')}${card(w, 'Ton choix ❌')}</div>${note(say)}`, say };
+      return { show: 'Compare les deux dessins 👇', html: `<div class="ex-pair">${card(q.ans, 'La bonne ✅')}${card(w, 'Ton idée')}</div>${note(say)}`, say };
     },
     card: (q) => (q.mode === 'lire' ? `<div class="blocks-card">${shareHTML(q.ans, q.shape)}</div>` : q.mode === 'montrer' ? bigCard(fractionHTML(q.ans)) : ''),
     option: (o, q) => (q.mode === 'montrer' ? shareHTML(o, q.shape) : `<div class="isle-number">${fractionHTML(o)}</div>`),

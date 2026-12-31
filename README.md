@@ -12,15 +12,19 @@ Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'e
 
 « Qui joue ? » retient les prénoms et « Choisis ton niveau » propose Maternelle, CP et CE1. Les étoiles, les réglages et le bateau sont enregistrés par prénom et par niveau. Le prénom est facultatif et ne quitte pas l'appareil.
 
+## Aider, jamais juger
+
+Pas de note, de chronomètre ni de mot qui sanctionne, à l'écran comme à la voix, pour l'enfant comme pour le parent. Une erreur mène à une explication et à un nouvel essai. `tests/ton.cjs` relit les textes du jeu.
+
 ## Les aides
 
 En CP et CE1, « Les aides » règle une par une des aides pour lire, écrire, compter, viser, comprendre une consigne ou rester concentré : lettres espacées, syllabes en couleur, cubes à côté des nombres, boutons agrandis, voix plus lente, mode calme… Elles sont coupées au départ et suivent l'enfant dans ses niveaux. Seules les aides choisies sont enregistrées, jamais le nom d'un trouble.
 
 ## Le carnet du parent
 
-« Carnet », en haut de l'accueil, résume les résultats de chaque enfant et de chaque niveau : ce qui est acquis, ce qui se construit, ce qui reste à travailler, les erreurs qui reviennent et une proposition pour la semaine. Il compte les réussites du premier coup sur les 20 derniers exercices de chaque activité, et ne conclut pas en dessous de 8. Il s'imprime (ou s'enregistre en PDF) et s'efface. Rien ne quitte l'appareil.
+« Carnet », en haut de l'accueil, résume les résultats de chaque enfant et de chaque niveau : ce qui est acquis, ce qui se construit, là où un coup de main aidera, ce qui se mélange encore et une proposition pour la semaine. Il compte les réussites du premier coup sur les 20 derniers exercices de chaque activité, et ne conclut pas en dessous de 8. Il s'imprime (ou s'enregistre en PDF) et s'efface. Rien ne quitte l'appareil.
 
-Depuis le carnet, « Observer » propose de courts jeux sans correction pour voir où un enfant se trompe, puis pour comparer avec et sans une aide. Ce n'est pas un test médical : il ne dit pas si un enfant a un trouble, ni s'il n'en a pas.
+Depuis le carnet, « Observer » propose de courts jeux sans correction pour voir ce qui bloque, puis pour comparer avec et sans une aide. Ce n'est pas un test médical : il ne dit pas si un enfant a un trouble, ni s'il n'en a pas.
 
 ## Section maternelle
 
@@ -94,4 +98,5 @@ node tests/programme.cjs
 node tests/aides.cjs
 node tests/carnet.cjs
 node tests/observer.cjs
+node tests/ton.cjs
 ```

@@ -49,13 +49,14 @@ require('./navigateur.cjs')(async (open) => {
     await fill(page, 'heure', '000', { ans: 180 }, 210);
     await page.locator('.home-carnet').click();
     const state = (name) => page.locator('.skill', { hasText: name }).locator('.skill-state').textContent();
-    assert.deepEqual([await state('Associer un mot'), await state('Calcul mental'), await state('Tables de multiplication'), await state('Lire l’heure')], ['Acquis', 'Se construit', 'À travailler', 'Pas assez de questions']);
+    assert.deepEqual([await state('Associer un mot'), await state('Calcul mental'), await state('Tables de multiplication'), await state('Lire l’heure')], ['Acquis', 'Se construit', 'À accompagner', 'Pas assez de questions']);
     const text = await page.locator('.carnet').innerText();
     assert.match(text, /33 exercices sur 1 jour\./);
-    assert.match(text, /table de 5 \(1 sur 10\)/);
-    assert.match(text, /un paquet de trop ou de moins \(9 fois\)/);
-    // trois questions ratées ne suffisent pas pour dire qu'il faut travailler l'heure
-    assert.ok(!/à travailler[^.]*heure/i.test(await page.locator('.resume').innerText()));
+    assert.match(text, /À reprendre ensemble : table de 5\./);
+    assert.match(text, /Ce qui se mélange encore : un paquet de trop ou de moins\./);
+    assert.ok(!/\d+ sur \d+/.test(await page.locator('.skills').allInnerTexts().then((l) => l.join(' ')))); // rien qui ressemble à une note
+    // trois questions ne suffisent pas pour dire que l'heure demande un coup de main
+    assert.ok(!/coup de main[^.]*heure/i.test(await page.locator('.resume').innerText()));
     assert.deepEqual(await page.locator('.semaine li b').allTextContents(), ['Tables de multiplication', 'Calcul mental', 'Associer un mot à une image']);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
 

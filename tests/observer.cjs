@@ -53,7 +53,7 @@ require('./navigateur.cjs')(async (open) => {
     await page.evaluate(() => Aides.set({ calme: true }));
     const plain = await answer(page, 'mots', (i) => i < 3);
     assert.deepEqual([plain.ok, plain.n, plain.aides], [3, 10, []]);
-    assert.match(await page.locator('.obs-row').innerText(), /3 sur 10.*Erreurs : « .+ » pris pour « .+ » \(1 fois\)/s);
+    assert.match(await page.locator('.obs-row').innerText(), /3 sur 10.*Ce qui se mélange : « .+ » pris pour « .+ » \(1 fois\)/s);
     assert.equal(await page.locator('.keep-aid').count(), 0);
     assert.equal(await page.evaluate(() => Aides.on('calme')), true); // les réglages de l'enfant reviennent
     const helped = await answer(page, 'mots', (i) => i < 8, await page.evaluate(() => Observer.TESTS.mots.aides));

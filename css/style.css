@@ -207,11 +207,6 @@ button { font-family: inherit; color: inherit; touch-action: manipulation; }
 }
 .track-avatar.sailing { animation: rock .4s ease-in-out 3; }
 
-.streak {
-  background: linear-gradient(135deg, #ff8c42, #ff3d68); color: #fff; white-space: nowrap;
-  font-size: 22px; font-weight: 700; padding: 6px 14px; border-radius: 999px;
-  box-shadow: 0 4px 0 rgba(0, 0, 0, .18); animation: pop .4s;
-}
 
 /* =================================================================
    La mer (décor de chaque étape)
@@ -668,7 +663,6 @@ button { font-family: inherit; color: inherit; touch-action: manipulation; }
 .bstar.off { filter: grayscale(1); opacity: .25; }
 @keyframes starPop { 0% { transform: scale(0) rotate(-90deg); } 70% { transform: scale(1.35) rotate(10deg); } 100% { transform: scale(1); } }
 .bravo-sub { font-size: 20px; margin: 4px 0 18px; color: #4a6b8a; font-weight: 600; }
-.bravo-streak { font-size: 20px; font-weight: 700; color: #ff3d68; margin: -8px 0 16px; }
 .confirm-card { background: var(--card); border-radius: 30px; padding: 26px; text-align: center; width: min(420px, 100%); animation: popIn .4s cubic-bezier(.2, 1.6, .4, 1); }
 .confirm-card h3 { font-size: 28px; margin: 0 0 18px; }
 .confirm-card .row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
@@ -761,7 +755,6 @@ button { font-family: inherit; color: inherit; touch-action: manipulation; }
   .boat-opts { min-width: 0; }
   .seg button { font-size: 16px; }
   .btn.big { font-size: 22px; padding: 16px 26px; }
-  .streak { font-size: 18px; padding: 6px 10px; }
   .boat { --bw: 88px; }
   .bravo-av { width: 96px; margin-top: -64px; }
   .treasure-isle { height: 260px; }
