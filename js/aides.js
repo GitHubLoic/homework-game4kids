@@ -10,7 +10,7 @@ const AIDES = {
     syllabes: ['Colorer les syllabes', 'ba-teau : une couleur sur deux. Les mots au découpage incertain restent en noir'],
     phrases: ['Montrer les textes phrase par phrase', 'Un bouton fait venir la suite'],
     toucher: ['Toucher une phrase pour l’entendre', 'Dans les textes et les phrases à lire'],
-    reponses: ['Pouvoir écouter les réponses', 'Un bouton lit les îles à voix haute'],
+    reponses: ['Pouvoir écouter les réponses', () => U.accueil.reponses],
   }],
   ecriture: ['Écrire plus facilement', {
     cases: ['Montrer le nombre d’étiquettes du mot', 'Une case par étiquette dans « Écrire un mot entendu »'],
@@ -37,7 +37,7 @@ const AIDES = {
     calme: ['Mode calme', 'Ni animation, ni confettis, ni décor derrière l’exercice'],
     indice: ['Montrer l’aide dès le début', 'Sans attendre une erreur'],
     attente: ['Attendre 3 secondes avant de répondre', 'Pour prendre le temps de lire'],
-    deux: ['Proposer seulement 2 réponses', 'Dans les exercices avec des îles'],
+    deux: ['Proposer seulement 2 réponses', () => U.accueil.deuxReponses],
     court: ['Voyages courts', '3 étapes'],
     pause: ['Proposer une pause au milieu', 'Sans chronomètre'],
   }],
@@ -222,13 +222,13 @@ const Aides = (() => {
     root.innerHTML = `<legend>${nauticalIcon('settings')} Les aides</legend>
       <p class="note">Pour un enfant gêné pour lire, écrire, compter, viser ou se concentrer. Le jeu aide ; il ne dit pas si un enfant a un trouble « dys ».${player.id ? '' : ' Ajoute un prénom pour garder les aides de chaque enfant à part.'}</p>
       <div class="field"><span>Commencer avec les aides pour…</span><div class="seg starts">${Object.entries(AIDE_STARTS).map(([k, [name]]) => `<button type="button" data-start="${k}">${name}</button>`).join('')}<button type="button" data-start="">Tout enlever</button></div></div>
-      <div class="aide-preview" aria-hidden="true"><div class="sentence">Le petit bateau avance sur la mer.</div><div class="big-number">47</div></div>
-      <div class="ped-panels">${Object.entries(AIDES).map(([id, [title, list]]) => `<details class="ped-panel" data-aides="${id}"><summary>${title}<small></small></summary><div class="ped-body">${Object.entries(list).map(([k, [name, eg]]) => `<label class="aide"><input type="checkbox" data-aide="${k}"><span><b>${name}</b><small>${eg}</small></span></label>`).join('')}</div></details>`).join('')}</div>`;
+      <div class="aide-preview" aria-hidden="true"><div class="sentence">${U.accueil.phrase}</div><div class="big-number">47</div></div>
+      <div class="ped-panels">${Object.entries(AIDES).map(([id, [title, list]]) => `<details class="ped-panel" data-aides="${id}"><summary>${title}<small></small></summary><div class="ped-body">${Object.entries(list).map(([k, [name, eg]]) => `<label class="aide"><input type="checkbox" data-aide="${k}"><span><b>${name}</b><small>${typeof eg === 'function' ? eg() : eg}</small></span></label>`).join('')}</div></details>`).join('')}</div>`;
     const refresh = () => {
       root.querySelectorAll('[data-aide]').forEach((x) => { x.checked = on(x.dataset.aide); });
       root.querySelectorAll('[data-aides]').forEach((d) => { const n = d.querySelectorAll(':checked').length; d.querySelector('summary small').textContent = n ? `${n} en marche` : ''; });
       const box = root.querySelector('.aide-preview');
-      box.innerHTML = '<div class="sentence">Le petit bateau avance sur la mer.</div><div class="big-number">47</div>';
+      box.innerHTML = `<div class="sentence">${U.accueil.phrase}</div><div class="big-number">47</div>`;
       color(box);
     };
     root.addEventListener('change', (e) => { if (e.target.dataset.aide) { set({ [e.target.dataset.aide]: e.target.checked }); SFX.click(); refresh(); } });

@@ -118,7 +118,7 @@ const CE1_ROOMS = {
       if (Math.random() < 0.3) return { a, b, hole: true, ans: a, options: nearAnswers(a, [a + 1, a - 1, b], S.ped.choices) };
       return { a, b, ans: a * b, options: nearAnswers(a * b, shuffle([(a + 1) * b, (a - 1) * b, a + b]), S.ped.choices) };
     },
-    instruction: (q) => (q.hole ? `Combien de fois ${q.b} pour faire ${q.a * q.b} ?` : `Combien font ${q.a} fois ${q.b} ? Navigue vers la bonne île !`),
+    instruction: (q) => (q.hole ? `Combien de fois ${q.b} pour faire ${q.a * q.b} ?` : `Combien font ${q.a} fois ${q.b} ? ${cap(U.va)} ${U.laBonne} !`),
     hint(q) {
       if (q.hole) return { show: `Compte de ${q.b} en ${q.b} jusqu’à ${q.a * q.b}.`, say: `Compte de ${q.b} en ${q.b}, jusqu’à ${q.a * q.b}.` };
       return { show: `${q.a} fois ${q.b}, c’est ${q.a} paquets de ${q.b} 👇`, say: `${q.a} fois ${q.b}, c'est ${q.a} paquets de ${q.b}.`, html: packsHTML(q.a, q.b) };
@@ -165,7 +165,7 @@ const CE1_ROOMS = {
       const traps = { '+': [a - b], '−': [a + b], '×': [a + b, ans + b], '÷': [a - b, a + b] }[p.op];
       return { p, a, b, ans, text: p.text(a, b), options: nearAnswers(ans, traps, S.ped.choices) };
     },
-    instruction: () => 'Lis le problème, puis navigue vers la bonne réponse.',
+    instruction: () => `Lis le problème, puis ${U.va} la bonne réponse.`,
     hint: (q) => ({ show: 'Écoute l’histoire, et imagine-la dans ta tête 👂', say: q.text }),
     explain: (q, w) => ({
       show: q.p.why,

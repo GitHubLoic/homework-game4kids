@@ -16,6 +16,10 @@ Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'e
 
 Pas de note, de chronomètre ni de mot qui sanctionne, à l'écran comme à la voix, pour l'enfant comme pour le parent. Une erreur mène à une explication et à un nouvel essai. `tests/ton.cjs` relit les textes du jeu.
 
+## Les univers
+
+Les exercices ne parlent d'aucun décor : les mots, les dessins et les régions viennent de l'univers choisi, décrit dans `js/univers/<id>.js`. Le choix suit l'enfant dans tous ses niveaux ; ses étoiles et ses mondes ouverts sont les mêmes partout. Pour en ajouter un, suivre le mode d'emploi en tête de `js/univers/iles.js`, puis relancer `outils/lister-phrases.js` : il donne aussi les phrases propres au nouvel univers, à enregistrer.
+
 ## Les aides
 
 En CP et CE1, « Les aides » règle une par une des aides pour lire, écrire, compter, viser, comprendre une consigne ou rester concentré : lettres espacées, syllabes en couleur, cubes à côté des nombres, boutons agrandis, voix plus lente, mode calme… Elles sont coupées au départ et suivent l'enfant dans ses niveaux. Seules les aides choisies sont enregistrées, jamais le nom d'un trouble.
@@ -99,4 +103,5 @@ node tests/aides.cjs
 node tests/carnet.cjs
 node tests/observer.cjs
 node tests/ton.cjs
+node tests/univers.cjs
 ```

@@ -234,7 +234,7 @@ const MATHS_ROOMS = {
       const ans = start + i * step;
       return { step, start, i, ans, place: Math.random() < 0.4, options: withTraps(ans, shuffle([ans + step, ans - step, start + (10 - i) * step, ans + 2 * step]).filter((x) => x > 0)) };
     },
-    instruction: (q) => (q.place ? `Place la bouée sur le nombre ${q.ans}.` : 'Quel nombre se cache sous la bouée ?'),
+    instruction: (q) => (q.place ? U.placer(q.ans) : U.cache),
     hint: (q) => ({ show: `Chaque trait avance de ${q.step}.`, say: `Chaque trait avance de ${q.step}.` }),
     explain: (q, w) => ({
       show: `Compte de ${q.step} en ${q.step} 👇`,
@@ -250,7 +250,7 @@ const MATHS_ROOMS = {
       // onze traits ne tiennent pas en grand sur un téléphone : toucher un trait déplace seulement la bouée,
       // les flèches corrigent, et rien n'est jugé avant « C'est là ». Avec les gros boutons, les flèches suffisent.
       const el = h(`<div class="line-card placing">${bigCard(q.ans)}${lineHTML({ ...q, i: -1 }, !Aides.on('gros'))}
-        <div class="vault-btns"><button class="btn ghost" type="button" data-move="-1" aria-label="Reculer la bouée d’un trait">◀</button><button class="btn go check" type="button">C’est là ! 🛟</button><button class="btn ghost" type="button" data-move="1" aria-label="Avancer la bouée d’un trait">▶</button></div></div>`);
+        <div class="vault-btns"><button class="btn ghost" type="button" data-move="-1" aria-label="${U.reculer}">◀</button><button class="btn go check" type="button">C’est là ! ${U.repere}</button><button class="btn ghost" type="button" data-move="1" aria-label="${U.avancer}">▶</button></div></div>`);
       const ticks = [...el.querySelectorAll('.tick')];
       let at = 0;
       let solved = false;
@@ -327,11 +327,11 @@ const MATHS_ROOMS = {
       const ans = write(c * 100, d * 10, u);
       return { n, ans, options: withTraps(ans, [write(c * 100, u * 10, d), write(c, d, u), write(c * 100, d * 10, u < 9 ? u + 1 : u - 1), d < 9 ? write(c * 100, d * 10 + 10, u) : write(c * 100, d * 10 - 10, u)]) };
     },
-    instruction: (q) => (q.n ? `Quelle île fait ${q.n} ?` : 'Combien de cubes y a-t-il en tout ?'),
+    instruction: (q) => (q.n ? `${cap(U.quelle)} fait ${q.n} ?` : 'Combien de cubes y a-t-il en tout ?'),
     hint: (q) => (q.n ? { show: 'Regarde les dizaines et les unités.', say: 'Regarde les dizaines et les unités.', html: q.n > 99 ? hBlocksHTML(q.n) : blocksHTML(q.n) }
       : { show: 'Dix unités font une dizaine, et dix dizaines font une centaine !', say: 'Dix unités font une dizaine, et dix dizaines font une centaine !' }),
     explain(q, w) {
-      if (q.n) return { show: 'Additionne chaque île 👇', html: `<div class="ex-op">${w} = ${sum(w.split(' + ').map(Number))}</div>${note(`On cherche ${q.n}.`)}`, say: `Ton île fait ${sum(w.split(' + ').map(Number))}. On cherche ${q.n}.` };
+      if (q.n) return { show: `Additionne ${U.chaque} 👇`, html: `<div class="ex-op">${w} = ${sum(w.split(' + ').map(Number))}</div>${note(`On cherche ${q.n}.`)}`, say: `${cap(U.ta)} fait ${sum(w.split(' + ').map(Number))}. On cherche ${q.n}.` };
       const [many, small, big] = q.d > 9 ? [q.d, 'dizaine', 'centaine'] : [q.u, 'unité', 'dizaine'];
       const text = `${plural(many, small)}, c’est ${plural(1, big)} et ${plural(many - 10, small)}.`;
       return { show: 'On regroupe par dix 👇', html: `${swapHTML(small)}<div class="ex-op">${text}</div>${note(`Tu as choisi ${w}. Recompte avec ce paquet en plus.`)}`, say: `${text} Recompte avec ce paquet en plus.` };
@@ -354,7 +354,7 @@ const MATHS_ROOMS = {
       if (mode === 'fois10') { q.a = rand(2, 99); q.ans = q.a * 10; q.text = `${q.a} × 10 = ?`; q.traps = [q.a + 10, q.a * 10 + 10, q.a * 10 + 1]; }
       return { ...q, options: nearAnswers(q.ans, q.traps, S.ped.choices) };
     },
-    instruction: () => 'Quel nombre manque ? Navigue vers la bonne île !',
+    instruction: () => `Quel nombre manque ? ${cap(U.va)} ${U.laBonne} !`,
     hint: (q) => {
       const t = { trou: 'Pars du premier nombre, et compte jusqu’au résultat.', dizaine: 'Combien manque-t-il d’unités pour faire dix ?', neuf: q.more < 0 ? 'Enlève dix, puis ajoute un.' : 'Ajoute une dizaine de plus, puis enlève un.', fois10: 'Chaque unité devient une dizaine.' }[q.mode];
       return { show: t, say: t };
@@ -474,7 +474,7 @@ const MATHS_ROOMS = {
       const others = traps.filter((x) => !seen.has(fractionValue(x)) && seen.add(fractionValue(x)));
       return { mode, shape, ans: f, options: withTraps(f, others, 3) };
     },
-    instruction: (q) => ({ colorier: q.mode === 'colorier' && `Colorie ${fractionWords(...q.ans.split('/').map(Number))}.`, lire: 'Quelle fraction est coloriée ?', montrer: `Quelle île montre ${fractionWords(...q.ans.split('/').map(Number))} ?`, comparer: 'Quelle fraction est la plus grande ?' }[q.mode]),
+    instruction: (q) => ({ colorier: q.mode === 'colorier' && `Colorie ${fractionWords(...q.ans.split('/').map(Number))}.`, lire: 'Quelle fraction est coloriée ?', montrer: `${cap(U.quelle)} montre ${fractionWords(...q.ans.split('/').map(Number))} ?`, comparer: 'Quelle fraction est la plus grande ?' }[q.mode]),
     hint: () => ({ show: 'En bas, le nombre de parts égales. En haut, les parts coloriées.', say: 'En bas, le nombre de parts égales. En haut, les parts coloriées.' }),
     explain(q, x) {
       const w = q.mode === 'colorier' ? `${x}/${q.ans.split('/')[1]}` : x; // en coloriant, l'erreur est un nombre de parts
@@ -597,7 +597,7 @@ const MATHS_ROOMS = {
       const [e, text, ans, traps] = pick(SIZES.filter((x) => isCE1() || !x[4]));
       return { mode, e, text, ans, options: shuffle([ans, ...traps]) };
     },
-    instruction: (q) => ({ regle: 'Combien de centimètres mesure le ruban ?', ruban: `Quel est le ruban le plus ${q.long ? 'long' : 'court'} ?`, balance: `Qu’est-ce qui est le plus ${q.heavy ? 'lourd' : 'léger'} ?`, pareil: 'Quelle île montre la même mesure ?', taille: q.text }[q.mode]),
+    instruction: (q) => ({ regle: 'Combien de centimètres mesure le ruban ?', ruban: `Quel est le ruban le plus ${q.long ? 'long' : 'court'} ?`, balance: `Qu’est-ce qui est le plus ${q.heavy ? 'lourd' : 'léger'} ?`, pareil: `${cap(U.quelle)} montre la même mesure ?`, taille: q.text }[q.mode]),
     hint: (q) => {
       const t = { regle: 'Le ruban commence à zéro. Lis le nombre où il s’arrête.', ruban: 'Regarde où chaque ruban commence, et où il s’arrête.', balance: 'La balance descend du côté le plus lourd.', pareil: 'Un mètre, c’est cent centimètres. Un kilomètre, c’est mille mètres. Un kilogramme, c’est mille grammes.', taille: isCE1() ? 'Un centimètre, c’est la largeur d’un doigt. Un mètre, c’est un grand pas. Un kilogramme, c’est un paquet de sucre.' : 'Un centimètre, c’est la largeur d’un doigt. Un mètre, c’est un grand pas.' }[q.mode];
       return { show: t, say: t };
@@ -679,21 +679,21 @@ const MATHS_ROOMS = {
       } while (!best || best.length < least || best.length > most || best.filter((s) => s !== 'avancer').length > turns);
       return { ...q, best };
     },
-    instruction: () => 'Prépare le trajet du bateau jusqu’au trésor, puis touche Partir !',
+    instruction: () => U.trajet.consigne,
     hint: (q) => ({ show: `Pour commencer : ${ORDERS[q.best[0]][1].toLowerCase()} ${ORDERS[q.best[0]][0]}`, say: { avancer: 'Pour commencer, avance d’une case.', gauche: 'Pour commencer, tourne à gauche.', droite: 'Pour commencer, tourne à droite.' }[q.best[0]] }),
     explain(q, { crash }) {
-      const say = crash ? 'Le bateau a touché un rocher ou le bord de la carte. Suis le trajet avec ton doigt.' : 'Le bateau s’est arrêté avant le trésor. Suis le trajet avec ton doigt.';
-      return { show: say, html: note(`${say} Quand il tourne, le bateau reste sur la même case.`), say: `${say} Quand il tourne, le bateau reste sur la même case.` };
+      const say = crash ? U.trajet.bloque : U.trajet.court;
+      return { show: say, html: note(`${say} ${U.trajet.tourne}`), say: `${say} ${U.trajet.tourne}` };
     },
     render(body, q, api) {
       let steps = [];
       let busy = false;
       const run = RUN;
       const el = h(`<div class="voyage">
-        <div class="sea-map" style="--size:${q.size}">${Array.from({ length: q.size ** 2 }, (_, i) => { const [x, y] = [i % q.size, Math.floor(i / q.size)]; return `<span>${q.rocks.includes(`${x},${y}`) ? '🪨' : x === q.goal.x && y === q.goal.y ? '💰' : ''}</span>`; }).join('')}<b class="ship"><i>▲</i>⛵</b></div>
+        <div class="sea-map" style="--size:${q.size}">${Array.from({ length: q.size ** 2 }, (_, i) => { const [x, y] = [i % q.size, Math.floor(i / q.size)]; return `<span>${q.rocks.includes(`${x},${y}`) ? U.trajet.obstacle : x === q.goal.x && y === q.goal.y ? U.trajet.but : ''}</span>`; }).join('')}<b class="ship"><i>▲</i>${U.trajet.mobile}</b></div>
         <ol class="orders" aria-label="Le trajet"></ol>
         <div class="order-btns">${Object.entries(ORDERS).map(([k, [e, t]]) => `<button type="button" class="seg-btn" data-order="${k}">${e} ${t}</button>`).join('')}</div>
-        <div class="vault-btns"><button class="btn ghost undo" type="button">⌫ Effacer</button><button class="btn go check" type="button">Partir ⚓</button></div>
+        <div class="vault-btns"><button class="btn ghost undo" type="button">⌫ Effacer</button><button class="btn go check" type="button">${U.trajet.partir}</button></div>
       </div>`);
       const ship = el.querySelector('.ship');
       const place = ({ x, y, dir }) => { ship.style.left = `${(x * 100) / q.size}%`; ship.style.top = `${(y * 100) / q.size}%`; ship.querySelector('i').style.transform = `rotate(${dir * 90}deg)`; };

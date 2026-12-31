@@ -4,7 +4,7 @@
 // Activités reprises de myfirsthomework-game4kids. L'enfant ne sait pas encore lire : tout s'entend,
 // l'aide est toujours visible et une erreur montre la bonne réponse au lieu de retirer des étoiles.
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
-const shells = (n) => plural(n, 'coquillage');
+const shells = (n) => U.objets(n);
 
 const LETTER_CLUES = {
   A: ['abeille', '1f41d'], B: ['bateau', '26f5'], C: ['carotte', '1f955'],
@@ -42,7 +42,7 @@ function littleChoices(label, options, answer, api, { onRight, onWrong }) {
   const row = h(`<div class="little-choices" role="group" aria-label="${label}"></div>`);
   const buttons = options.map(({ value, face, name }) => {
     const b = h(`<button class="little-choice" type="button" data-value="${value}" aria-label="${name}"><span class="little-face">${face}</span></button>`);
-    b.style.setProperty('--art', `url('../assets/marine/${run.w.id}.webp')`);
+    b.style.setProperty('--art', `url('../${U.image(run.w.id)}')`);
     b.addEventListener('click', async () => {
       if (busy || solved || !stillHere(run)) return;
       busy = true;
@@ -97,7 +97,7 @@ const letterRoom = (lowercase) => ({
   instruction: () => 'Écoute le début du mot et retrouve sa première lettre.',
   play: (q) => WordAudio.play(q.answer),
   hint: (q) => ({
-    show: `Voici la lettre : ${q.answer}${lowercase ? ` et ${q.answer.toLowerCase()}` : ''}. Retrouve-la sur une île.`,
+    show: `Voici la lettre : ${q.answer}${lowercase ? ` et ${q.answer.toLowerCase()}` : ''}. Retrouve-la ${U.surUne}.`,
     say: q.answer === 'H' ? 'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide.' : `Écoute le début du mot ${LETTER_CLUES[q.answer][0]}. Regarde la lettre dans l’aide.`,
     html: `<div class="little-letter">${lowercase ? `${q.answer} → ${q.answer.toLowerCase()}` : q.answer}</div>`,
   }),
@@ -119,7 +119,7 @@ const letterRoom = (lowercase) => ({
 });
 
 const quantity = () => ({ n: rand(1, S.ped.nmax), max: S.ped.nmax });
-const countModel = (n, numbered) => `<div class="little-count">${Array.from({ length: n }, (_, i) => `<span>🐚${numbered ? `<b>${i + 1}</b>` : ''}</span>`).join('')}</div>`;
+const countModel = (n, numbered) => `<div class="little-count">${Array.from({ length: n }, (_, i) => `<span>${U.objet}${numbered ? `<b>${i + 1}</b>` : ''}</span>`).join('')}</div>`;
 
 const MATERNELLE_ROOMS = {
   // 🔤 Entendre le début d'un mot et trouver sa première lettre
@@ -131,24 +131,24 @@ const MATERNELLE_ROOMS = {
     subject: 'maths',
     maternelle: true,
     make: quantity,
-    instruction: () => 'Combien de coquillages ? Touche les coquillages pour compter.',
+    instruction: () => U.compter,
     hint: (q) => ({
-      show: `Touche chaque coquillage une seule fois. Le dernier nombre dit combien il y en a : ${q.n}.`,
+      show: U.compterAide(q.n),
       say: `Comptons ensemble. ${Array.from({ length: q.n }, (_, i) => i + 1).join(', ')}. Il y a ${shells(q.n)} en tout.`,
       html: `${countModel(q.n, true)}${diceHTML(q.n)}`,
     }),
     render(body, q, api) {
-      const box = h('<div class="little-shells" role="group" aria-label="Coquillages à compter"></div>');
-      const status = h('<p class="little-status" role="status">Touche un coquillage pour commencer.</p>');
+      const box = h(`<div class="little-shells" role="group" aria-label="${U.lesObjets}"></div>`);
+      const status = h(`<p class="little-status" role="status">${U.compterDebut}</p>`);
       let counted = 0;
       for (let i = 0; i < q.n; i++) {
-        const b = h(`<button type="button" class="little-shell" aria-label="Coquillage à compter" aria-pressed="false">🐚<b></b></button>`);
+        const b = h(`<button type="button" class="little-shell" aria-label="${U.aCompter}" aria-pressed="false">${U.objet}<b></b></button>`);
         b.addEventListener('click', () => {
           if (b.classList.contains('counted') || RUN.steps[RUN.index].solved) return;
           counted++;
           b.classList.add('counted');
           b.setAttribute('aria-pressed', 'true');
-          b.setAttribute('aria-label', `Coquillage compté : ${counted}`);
+          b.setAttribute('aria-label', U.compte(counted));
           b.querySelector('b').textContent = counted;
           const all = counted === q.n;
           status.textContent = all ? `${shells(q.n)} en tout ! Choisis ${q.n}.` : `${shells(counted)}. Continue !`;
@@ -168,17 +168,17 @@ const MATERNELLE_ROOMS = {
     subject: 'maths',
     maternelle: true,
     make: quantity,
-    instruction: (q) => `Prépare ${shells(q.n)} dans le bateau. Touche les places pour les remplir.`,
+    instruction: (q) => U.prepare(q.n),
     hint: (q) => ({
-      show: `Il faut ${shells(q.n)}. Remplis une place pour chaque coquillage du modèle.`,
-      say: `Il faut ${shells(q.n)}. Remplis une place pour chaque coquillage du modèle.`,
+      show: `Il faut ${shells(q.n)}. ${U.modele}`,
+      say: `Il faut ${shells(q.n)}. ${U.modele}`,
       html: `${countModel(q.n, true)}${diceHTML(q.n)}`,
     }),
     render(body, q, api) {
       const model = h(`<div class="little-model"><strong class="little-target">${q.n}</strong>${countModel(q.n)}</div>`);
-      const slots = h('<div class="little-slots" role="group" aria-label="Les places du bateau"></div>');
-      const status = h('<p class="little-status" role="status">Le bateau est vide.</p>');
-      const check = h(`<button class="btn go little-check" type="button">${nauticalIcon('anchor')} En route !</button>`);
+      const slots = h(`<div class="little-slots" role="group" aria-label="${U.lesPlaces}"></div>`);
+      const status = h(`<p class="little-status" role="status">${U.vide}</p>`);
+      const check = h(`<button class="btn go little-check" type="button">${nauticalIcon(U.icone)} En route !</button>`);
       let loaded = 0;
       let solved = false;
       for (let i = 0; i < q.max; i++) {
@@ -187,10 +187,10 @@ const MATERNELLE_ROOMS = {
           if (solved) return;
           const on = b.classList.toggle('filled');
           loaded += on ? 1 : -1;
-          b.textContent = on ? '🐚' : '＋';
+          b.textContent = on ? U.objet : '＋';
           b.setAttribute('aria-pressed', on);
           b.setAttribute('aria-label', on ? 'Place remplie' : 'Place vide');
-          status.textContent = `${shells(loaded)} dans le bateau.`;
+          status.textContent = U.dedans(loaded);
           SFX.pop();
           speak(`${shells(loaded)}.`);
         });

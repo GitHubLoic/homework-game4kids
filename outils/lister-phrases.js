@@ -23,29 +23,31 @@ function lister() {
   });
   [...upTo(0, 10), 20, 30, 40].forEach((n) => ['plus', 'moins'].forEach((op) => { mid(`${op} ${n}`); ask(`${op} ${n}`); }));
   upTo(1, 18).forEach((n) => fin(`et ${plural(n, 'étoile')}`));
-  mid('Toi, tu as choisi', 'Tu as choisi', 'Le bon nombre se lit', 'Pour faire', 'Dans ta cale, il y a', 'Dans ta cale, ça fait', 'ça fait', "c'est",
-    'Quelle île montre le nombre', 'Quelle île range bien le nombre', 'Combien font', 'Charge exactement', "Comment s'écrit",
+  mid('Toi, tu as choisi', 'Tu as choisi', 'Le bon nombre se lit', 'Pour faire', `${U.dansTa}, il y a`, `${U.dansTa}, ça fait`, 'ça fait', "c'est",
+    `${cap(U.quelle)} montre le nombre`, `${cap(U.quelle)} range bien le nombre`, 'Combien font', "Comment s'écrit",
     'Le chiffre de gauche, ce sont les dizaines', 'Le chiffre de droite, ce sont les unités', 'Il reste encore', 'Je pars de', 'en comptant sur mes doigts',
     'On calcule les dizaines avec les dizaines', 'Puis les unités avec les unités', "Le plus grand qui reste, c'est", "Le plus petit qui reste, c'est",
     "On regarde d'abord les dizaines", 'Alors on regarde les unités', 'Donc, le nombre');
-  fin("cubes dans la cale, puis lève l'ancre !", 'est plus petit', 'est plus grand', 'attention aux dizaines !', "c'est un de trop", "c'est deux de trop", "c'est un de moins", "c'est deux de moins");
+  const [avant, apres] = U.charge('#').split('#');
+  mid(avant.trim()); fin(apres.trim()); // le nombre est enregistré à part
+  fin('est plus petit', 'est plus grand', 'attention aux dizaines !', "c'est un de trop", "c'est deux de trop", "c'est un de moins", "c'est deux de moins");
   ask('en lettres', 'ça fait combien');
   mid('Tu as chargé', 'Il en faut');
   all('Ajoute des blocs. Enlève des blocs. Ajoute des cubes. Enlève des cubes.');
-  all('Navigue vers la bonne île !', 'Recompte doucement !', 'On passe par dix.', 'À toi de trouver le dernier !', 'Dix unités, ça fait une dizaine de plus.', 'Alors, ça fait combien ?',
+  all(`${cap(U.va)} ${U.laBonne} !`, 'Recompte doucement !', 'On passe par dix.', 'À toi de trouver le dernier !', 'Dix unités, ça fait une dizaine de plus.', 'Alors, ça fait combien ?',
     'Attention, tu as inversé les dizaines et les unités.', 'Attention, tu as mélangé l’ordre des chiffres.', 'À gauche les centaines, au milieu les dizaines, à droite les unités.',
     "Ce nombre s'écrit avec trois chiffres seulement. On ne colle pas les deux morceaux.", 'Pas de dizaines ni d’unités : on écrit des zéros.',
     'Une barre vaut dix, un cube vaut un.', "Regarde d'abord les dizaines.", 'Compte les ronds avec ton doigt.',
-    'La cale est pleine !', 'La cale est pleine de dizaines !', 'Dix dizaines, ça fait une centaine !', 'Dix unités font une dizaine, et dix dizaines font une centaine !', 'Dix unités, ça fait une dizaine !',
+    U.plein, U.pleinDizaines, 'Dix dizaines, ça fait une centaine !', 'Dix unités font une dizaine, et dix dizaines font une centaine !', 'Dix unités, ça fait une dizaine !',
     '10 dizaines , 1 centaine ! Elles se sont collées en une plaque !', '10 unités , 1 dizaine… et 10 dizaines , 1 centaine !', '10 unités , 1 dizaine ! Elles se sont collées !');
 
   // Phrases « sujet + action »
   SUBJECTS.forEach((s) => [s.sg, `deux ${s.pl}`, `trois ${s.pl}`].forEach((x) => { mid(cap(x)); fin(x); }));
   ACTIONS.forEach((a) => fin(a.sg, a.pl));
-  mid('La phrase parle de', "Sur ton île, c'est", 'La phrase dit', "Le premier mot, c'est", 'Juste après', "le mot qui suit, c'est", 'Toi, tu as pris', "Le bon mot, c'est", 'On dit');
+  mid('La phrase parle de', `${cap(U.surTa)}, c'est`, 'La phrase dit', "Le premier mot, c'est", 'Juste après', "le mot qui suit, c'est", 'Toi, tu as pris', "Le bon mot, c'est", 'On dit');
   fin('il vient plus tard');
-  ['un seul', 'deux', 'trois'].forEach((n) => all(`Dans la phrase, il y en a ${n}. Sur ton île, il y en a ${n}.`));
-  all("Sur ton île, ce n'est pas ça !", 'Une phrase commence toujours par une majuscule.', 'Il a le point : c’est la fin de la phrase !',
+  ['un seul', 'deux', 'trois'].forEach((n) => all(`Dans la phrase, il y en a ${n}. ${cap(U.surTa)}, il y en a ${n}.`));
+  all(`${cap(U.surTa)}, ce n'est pas ça !`, 'Une phrase commence toujours par une majuscule.', 'Il a le point : c’est la fin de la phrase !',
     'Les deux se ressemblent, mais regarde bien les lettres en couleur : elles changent tout !');
 
   // Mots seuls
@@ -80,7 +82,7 @@ function lister() {
   // CE1 : multiplication, problèmes, heure, monnaie, conjugaison
   upTo(2, 10).forEach((n) => { mid(`fois ${n}`, `c'est ${n} paquets`, `Compte de ${n} en ${n}`); ask(`fois ${n}`); fin(`de ${n}`); });
   mid('100');
-  all('Lis le problème, puis navigue vers la bonne réponse.', 'À toi de finir le calcul !', 'Combien y en a-t-il maintenant ? Combien en reste-t-il ? Combien de ballons a Zoé ? Combien de marins sont réveillés ? Combien y a-t-il de marins en tout ? Combien de gâteaux pour chaque enfant ?', ...PROBLEMS.map((p) => p.why));
+  all(ROOM_TYPES.probleme.instruction({}), 'À toi de finir le calcul !', 'Combien y en a-t-il maintenant ? Combien en reste-t-il ? Combien de ballons a Zoé ? Combien de marins sont réveillés ? Combien y a-t-il de marins en tout ? Combien de gâteaux pour chaque enfant ?', ...PROBLEMS.map((p) => p.why));
   mid('Dans le coffre, il y a', 'J’en ajoute', 'Léo a', 'Zoé en a', 'Dans le filet, il y a', 'Sur le bateau, il y a', 'Il y a', 'Dans chaque barque, il y a', 'Je partage', 'gâteaux entre');
   fin('pièces', 'ballons', 'de plus', 'poissons', 'poissons s’échappent', 'marins', 'marins dorment', 'barques', 'enfants');
   const hours = upTo(1, 12).flatMap((n) => [0, 15, 30, 45].map((m) => hourText(n * 60 + m)));
@@ -132,19 +134,19 @@ function lister() {
   all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { small: false }));
   [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
   all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
-  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...OOPS, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", 'Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !', 'Te voilà sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...U.oups, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", U.carte.ferme, U.tresor.dit);
 
   Object.values(Observer.TESTS).forEach((T) => all(T.ask, T.askNumber || ''));
 
   // Maternelle
   const { petiteLettre: L, petitCompte: N, petiteCollection: C } = ROOM_TYPES;
-  all(L.instruction(), N.instruction(), 'Comptons ensemble. Remplis une place pour chaque coquillage du modèle. Touche les places pour les remplir.',
+  all(L.instruction(), N.instruction(), 'Comptons ensemble.', U.modele,
     'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide.', 'Bravo, tu as trouvé la lettre qui ne se prononce pas ! Bravo ! Oui !');
   mid('Écoute le début du mot', 'Tu as trouvé la première lettre du mot');
   Object.values(LETTER_CLUES).forEach(([w]) => { fin(w); put(`${w}.`, '~'); put(`${w}.`, '^'); }); // « ~ » lentement, « ^ » le début du mot
-  upTo(0, 10).forEach((n) => { const x = plural(n, 'coquillage'); fin(x); all(`Il y a ${x} en tout. Prépare ${x} dans le bateau. Il faut ${x}. Ajoute encore ${x}. Retire ${x}.`); });
+  upTo(0, 10).forEach((n) => { const x = U.objets(n); fin(x); all(U.prepare(n), `Il y a ${x} en tout. Il faut ${x}. Ajoute encore ${x}. Retire ${x}.`); });
   Object.values(PROFS).forEach((p) => all(`Je suis ${p.intro}.`));
-  WORLDS.forEach((w) => mid(`Tu as gagné ${w.rewardName}`));
+  U.mondes.forEach((w) => mid(`Tu as gagné ${w.rewardName}`));
   return [...list];
 }
 
@@ -182,8 +184,8 @@ function verifier() {
           fraction: () => (q.mode === 'colorier' ? [Number(q.ans.split('/')[1])] : q.options.filter((o) => o !== q.ans)),
           jumelles: () => (q.letter ? ['x'] : q.options.filter((o) => o !== q.ans)),
           petiteLettre: () => { said(`Bravo ! Tu as trouvé la première lettre du mot ${LETTER_CLUES[q.answer][0]}.`, type); return []; },
-          petitCompte: () => { said(`${q.n}. Il y a ${plural(q.n, 'coquillage')} en tout.`, type); return []; },
-          petiteCollection: () => { const x = plural(rand(0, 10), 'coquillage'); said(`${x}. Ajoute encore ${x}. Retire ${x}.`, type); return []; }, petitePaire: () => [],
+          petitCompte: () => { said(`${q.n}. Il y a ${U.objets(q.n)} en tout.`, type); return []; },
+          petiteCollection: () => { const x = U.objets(rand(0, 10)); said(`${x}. Ajoute encore ${x}. Retire ${x}.`, type); return []; }, petitePaire: () => [],
         }[type] || (() => q.options.filter((o) => o !== q.answer && o !== q.n && o !== q.ans && o !== q.word));
         wrongs().forEach((w) => said(T.explain(q, w).say, type));
       }
@@ -195,20 +197,35 @@ function verifier() {
 (async () => {
   const [url, out] = process.argv.slice(2);
   const browser = await chromium.launch();
-  const page = await browser.newPage();
-  await page.goto(url);
-  const list = await page.evaluate(lister);
-  const files = await page.evaluate((ks) => ks.map((k) => GameVoice.file(k)), list.map(([k]) => k));
+  const ouvrir = async (univers) => {
+    const page = await (await browser.newContext()).newPage();
+    await page.addInitScript((u) => localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ current: '', list: [{ id: '', name: '', stage: 'ce1', univers: u }] })), univers);
+    await page.goto(url);
+    return page;
+  };
+  const accueil = await browser.newPage();
+  await accueil.goto(url);
+  const ids = await accueil.evaluate(() => Object.keys(UNIVERS));
+  const pages = await Promise.all(ids.map(ouvrir));
+
+  // une phrase commune à plusieurs univers n'est enregistrée qu'une fois
+  const list = [...new Map((await Promise.all(pages.map((p) => p.evaluate(lister)))).flat().reverse()).entries()].reverse();
+  const files = await accueil.evaluate((ks) => ks.map((k) => GameVoice.file(k)), list.map(([k]) => k));
   if (new Set(files).size !== files.length) throw new Error('deux phrases ont le même nom de fichier');
   fs.writeFileSync(out, JSON.stringify(list.map(([cle, texte], i) => ({ cle, texte, fichier: files[i] })), null, 1));
   console.log(`${list.length} enregistrements, ${list.reduce((n, [, t]) => n + t.length, 0)} lettres`);
-  await page.route('**/assets/voix/phrases.json', (r) => r.fulfill({ json: list.map(([k]) => k) }));
-  await page.route('**/voix/etat', (r) => r.fulfill({ status: 404 }));
-  await page.reload();
-  await page.evaluate(() => GameVoice.load());
-  const { count, missing } = await page.evaluate(verifier);
-  console.log(`${count} phrases essayées, ${missing.length} impossibles à dire`);
-  missing.slice(0, 40).forEach(([t, type]) => console.log(`  ${type} : ${t}`));
+
+  const bilans = await Promise.all(pages.map(async (page) => {
+    await page.route('**/assets/voix/phrases.json', (r) => r.fulfill({ json: list.map(([k]) => k) }));
+    await page.route('**/voix/etat', (r) => r.fulfill({ status: 404 }));
+    await page.reload();
+    await page.evaluate(() => GameVoice.load());
+    return page.evaluate(verifier);
+  }));
+  bilans.forEach(({ count, missing }, i) => {
+    console.log(`${ids[i]} : ${count} phrases essayées, ${missing.length} impossibles à dire`);
+    missing.slice(0, 40).forEach(([t, type]) => console.log(`  ${type} : ${t}`));
+  });
   await browser.close();
-  process.exitCode = missing.length ? 1 : 0;
+  process.exitCode = bilans.some((b) => b.missing.length) ? 1 : 0;
 })();

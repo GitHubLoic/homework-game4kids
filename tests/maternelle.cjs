@@ -130,7 +130,7 @@ require('./navigateur.cjs')(async (open) => {
       const { play } = WordAudio; WordAudio.play = (l, o) => { heard.push(l); return play(l, o); };
       return GameVoice.load();
     });
-    await page.locator('.stages h2').click(); // débloque le son
+    await page.locator('.stages h2').first().click(); // débloque le son
     await enter(page);
     await page.evaluate(() => { heard.length = 0; });
     await room(page, 'petiteLettre', { answer: 'M', options: ['M', 'S'] });

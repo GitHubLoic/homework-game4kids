@@ -26,6 +26,10 @@ const PLAYERS = (() => {
 const player = PLAYERS.list.find((p) => p.id === PLAYERS.current);
 if (!Object.hasOwn(STAGES, player.stage)) player.stage = 'ce1';
 const { stage } = player;
+// L'univers suit l'enfant dans tous ses niveaux, comme les aides. Un univers inconnu ramène aux îles.
+const U = Object.hasOwn(UNIVERS, player.univers) ? UNIVERS[player.univers] : UNIVERS.iles;
+document.documentElement.dataset.univers = U.id;
+document.title = U.nom;
 
 function readSave(id, who) {
   const saved = readJSON(storeKey(id, who));
@@ -39,6 +43,13 @@ function load(id = stage) {
   const saved = readSave(id, player.id) || {};
   return Object.assign(base, saved, { name: player.name, boat: Object.assign(base.boat, saved.boat) });
 }
+// Les îles gardent « boat », où sont déjà les anciennes sauvegardes ; les autres univers ont chacun leur place
+const lookOf = (saved) => ({ ...U.personnage.defaut, ...(U.id === 'iles' ? saved.boat : (saved.looks || {})[U.id]) });
+function setLook(key, value) {
+  if (U.id === 'iles') S.boat[key] = value; else S.looks = { ...S.looks, [U.id]: { ...lookOf(S), [key]: value } };
+  save();
+}
+const heroSVG = (cls, saved = S) => U.personnage.dessin(lookOf(saved), cls);
 function save() {
   try { localStorage.setItem(storeKey(stage, player.id), JSON.stringify(S)); } catch (e) { /* ignoré */ }
 }
@@ -48,11 +59,14 @@ function changePlayers(next) {
   try { localStorage.setItem(PLAYERS_KEY, JSON.stringify(next)); } catch (e) { return; }
   location.reload();
 }
+function changeUnivers(id) {
+  changePlayers({ ...PLAYERS, list: PLAYERS.list.map((p) => (p === player ? { ...p, univers: id } : p)) });
+}
 function changeStage(id) {
   // le même enfant retrouve son bateau et son professeur dans un niveau qu'il n'a pas encore ouvert
   if (player.id && !readSave(id, player.id)) {
-    const { nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat } = S;
-    try { localStorage.setItem(storeKey(id, player.id), JSON.stringify({ nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat })); } catch (e) { return; }
+    const { nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat, looks } = S;
+    try { localStorage.setItem(storeKey(id, player.id), JSON.stringify({ nameSay, sound, voice, prof, profVoices, gameVoiceSeen, boat, looks })); } catch (e) { return; }
   }
   changePlayers({ ...PLAYERS, list: PLAYERS.list.map((p) => (p === player ? { ...p, stage: id } : p)) });
 }
@@ -317,7 +331,7 @@ function setTheme(w) {
   st.setProperty('--bg1', w ? w.c1 : '#5b3cc4');
   st.setProperty('--bg2', w ? w.c2 : '#ff7eb3');
   st.setProperty('--accent', w ? w.accent : '#ffd23f');
-  const items = w ? w.decor : ['⛵', '🏝️', '🐠', '⭐', '🐚', '🧭', '🌊'];
+  const items = w ? w.decor : U.decor;
   document.getElementById('decor').innerHTML = Array.from({ length: 14 }, (_, i) =>
     `<span style="left:${rand(0, 94)}%;top:${rand(0, 90)}%;--s:${rand(28, 64)}px;--t:${rand(5, 11)}s;animation-delay:-${rand(0, 8)}s">${items[i % items.length]}</span>`
   ).join('');
@@ -526,9 +540,9 @@ function renderVault(body, q, api) {
     </div>
     <div class="vault-btns">
       <button class="btn ghost reset">↺ Vider</button>
-      <button class="btn go check">Lever l’ancre ⚓</button>
+      <button class="btn go check">${U.valider}</button>
     </div>
-    <p class="vault-tip">Touche un bloc dans la cale pour l’enlever.</p>
+    <p class="vault-tip">${U.enlever}</p>
   </div>`);
   const box = el.querySelector('.vault-box');
   const hundredsEl = el.querySelector('.vault-box .hundreds');
@@ -547,7 +561,7 @@ function renderVault(body, q, api) {
   if (hundredsEl) hundredsEl.addEventListener('click', (e) => { if (!solved && e.target.closest('.hundred')) { c--; SFX.click(); draw(); } });
   tensEl.addEventListener('click', (e) => { if (!solved && e.target.closest('.ten')) { d--; SFX.click(); draw(); } });
   unitsEl.addEventListener('click', (e) => { if (!solved && e.target.closest('.unit')) { u--; SFX.click(); draw(); } });
-  const full = () => api.say('La cale est pleine !');
+  const full = () => api.say(U.plein);
   // 10 dizaines se collent en 1 centaine
   function addTen(fromUnits) {
     if (d < 9) { d++; return fromUnits ? 'merge' : 'ten'; }
@@ -564,7 +578,7 @@ function renderVault(body, q, api) {
   }
   el.querySelector('.add-ten').addEventListener('click', () => {
     if (solved) return;
-    if (d >= 9 && !big) { api.say('La cale est pleine de dizaines !'); return; }
+    if (d >= 9 && !big) { api.say(U.pleinDizaines); return; }
     const a = addTen(false);
     if (!a) { full(); return; }
     if (a === 'merge100') {
@@ -699,14 +713,14 @@ function boatMood(mood) {
 
 // Îles cliquables : une seule est la bonne
 function islandsRow(count) {
-  const land = LANDS[RUN.zone.land];
+  const land = U.sols[RUN.zone.land];
   return h(`<div class="islands n${count}" style="--g1:${land.g1};--g2:${land.g2};--top:${land.top}"></div>`);
 }
 
 function islandEl(html, i) {
-  return h(`<button class="island" style="--i:${i}" aria-label="Île ${i + 1}">
+  return h(`<button class="island" style="--i:${i}" aria-label="${U.numero(i + 1)}">
     <span class="isle-sign"><span class="isle-card">${html}</span><span class="isle-post"></span></span>
-    <span class="isle-land"><img class="answer-island-art" src="assets/marine/${RUN.w.id}.webp" alt="" aria-hidden="true" draggable="false"></span>
+    <span class="isle-land"><img class="answer-island-art" src="${U.image(RUN.w.id)}" alt="" aria-hidden="true" draggable="false"></span>
   </button>`);
 }
 
@@ -725,7 +739,7 @@ function buildIslands(container, all, api, onWin) {
       row.setAttribute('aria-busy', 'true');
       isle.classList.add('sailing-to');
       const status = document.getElementById('sailing-status');
-      if (status) status.textContent = `Le bateau navigue vers l’île ${i + 1}.`;
+      if (status) status.textContent = U.enChemin(i + 1);
       try {
         if (it.correct) {
           done = true;
@@ -992,7 +1006,7 @@ const ROOM_TYPES = {
   phrase: {
     subject: 'lecture',
     make: (level) => makeSentence(level),
-    instruction: () => 'Lis la phrase, puis navigue vers l’île qui montre la même chose !',
+    instruction: () => `Lis la phrase, puis ${U.va} ${U.la} qui montre la même chose !`,
     hint: (q) => ({ show: 'Écoute bien la phrase 👂', say: q.text }),
     explain(q, o) {
       const { s: who, a, n } = q.correct;
@@ -1001,13 +1015,13 @@ const ROOM_TYPES = {
       let part; let say;
       if (o.s !== who) {
         part = 's';
-        say = `La phrase parle de ${subj(who, n)}. Sur ton île, c'est ${subj(o.s, n)}.`;
+        say = `La phrase parle de ${subj(who, n)}. ${cap(U.surTa)}, c'est ${subj(o.s, n)}.`;
       } else if (o.a !== a) {
         part = 'a';
-        say = `La phrase dit : ${n === 1 ? a.sg : a.pl}. Sur ton île, ce n'est pas ça !`;
+        say = `La phrase dit : ${n === 1 ? a.sg : a.pl}. ${cap(U.surTa)}, ce n'est pas ça !`;
       } else {
         part = 'n';
-        say = `Dans la phrase, il y en a ${count(n)}. Sur ton île, il y en a ${count(o.n)}.`;
+        say = `Dans la phrase, il y en a ${count(n)}. ${cap(U.surTa)}, il y en a ${count(o.n)}.`;
       }
       const [, art, noun] = who.sg.match(/^(l’|le |la )(.*)$/);
       const words = n === 1 ? { n: cap(art.trim()), s: noun, a: a.sg } : { n: cap(NUM_WORDS[n]), s: who.pl, a: a.pl };
@@ -1015,7 +1029,7 @@ const ROOM_TYPES = {
       return {
         show: 'Relis bien le morceau en couleur 👇',
         html: `<div class="sentence ex-sentence">${mk('n')}${words.n.endsWith('’') ? '' : ' '}${mk('s')} ${mk('a')}.</div>
-          <div class="ex-pair"><div class="ex-word"><small>La phrase ✅</small>${sceneHTML(q.correct)}</div><div class="ex-word"><small>Ton île</small>${sceneHTML(o)}</div></div>`,
+          <div class="ex-pair"><div class="ex-word"><small>La phrase ✅</small>${sceneHTML(q.correct)}</div><div class="ex-word"><small>${cap(U.ta)}</small>${sceneHTML(o)}</div></div>`,
         say,
       };
     },
@@ -1033,7 +1047,7 @@ const ROOM_TYPES = {
       const w = pick(WORDS);
       return { e: w[0], answer: w[1], options: shuffle(w.slice(1)) };
     },
-    instruction: () => 'Regarde l’image. Sur quelle île est écrit le bon mot ?',
+    instruction: () => `Regarde l’image. ${cap(U.surQuelle)} est écrit le bon mot ?`,
     hint: (q) => ({ show: 'Écoute le mot 👂', say: q.answer }),
     explain: (q, w) => explainWord(q.answer, w),
     render(body, q, api) {
@@ -1105,7 +1119,7 @@ const ROOM_TYPES = {
       const plurals = shuffle(Array.from({ length: S.ped.rounds }, (_, i) => (i < 2 ? i === 0 : Math.random() < 0.6)));
       return { phase: 'choix', items: plurals.map((p, i) => makeGroup(p, i === 2 && Math.random() < 0.6)) };
     },
-    instruction: () => 'Singulier ou pluriel ? Lis bien, puis choisis l’île !',
+    instruction: () => `Singulier ou pluriel ? Lis bien, puis choisis ${U.la} !`,
     hint: (q) => (q.phase === 'choix'
       ? { show: 'Regarde le petit mot devant et la fin des mots 👀', say: 'Regarde le petit mot devant, et la fin des mots.' }
       : { show: 'Les indices : le petit mot devant (le, la, un, les, des…) et les lettres à la fin (s, x, nt).', say: 'Les indices, ce sont le petit mot devant, et les lettres à la fin : s, x, ou n t.' }),
@@ -1178,7 +1192,7 @@ const ROOM_TYPES = {
         isles.forEach((isl) => isl.classList.remove('chosen-ok'));
         api.clearWhy();
         restart(text, 'tri-in');
-        if (idx > 0) { api.say('Singulier ou pluriel ? Lis bien, puis choisis l’île !'); }
+        if (idx > 0) { api.say(`Singulier ou pluriel ? Lis bien, puis choisis ${U.la} !`); }
       }
 
       async function choose(plural, isle) {
@@ -1334,7 +1348,7 @@ const ROOM_TYPES = {
   natureMot: {
     subject: 'lecture',
     make: () => ({ cur: 0, items: grammarItems(S.ped.natures.length > 1 ? S.ped.natures : ['d', 'n', 'v']) }),
-    instruction: () => 'Quelle est la nature du mot souligné ? Choisis l’île !',
+    instruction: () => `Quelle est la nature du mot souligné ? Choisis ${U.la} !`,
     hint: (q) => {
       const g = q.items[q.cur];
       return {
@@ -1393,7 +1407,7 @@ const ROOM_TYPES = {
       const n = pickTens();
       return { n, options: numberOptions(n, S.ped.choices, 10, S.ped.nmax) };
     },
-    instruction: (q) => `Quelle île montre le nombre ${q.n} ?`,
+    instruction: (q) => `${cap(U.quelle)} montre le nombre ${q.n} ?`,
     hint: (q) => ({ show: `Une barre = 10, un cube = 1. ${q.n} c’est ${duText(q.n)}.`, say: `Une barre vaut dix, un cube vaut un. ${q.n}, c'est ${duText(q.n)}.` }),
     explain: (q, w) => explainNumber(q.n, w),
     render(body, q, api) {
@@ -1409,7 +1423,7 @@ const ROOM_TYPES = {
       const n = pickTens();
       return { n, asText: level === 'CE1' && Math.random() < 0.4, options: numberOptions(n, S.ped.choices, 10, S.ped.nmax) };
     },
-    instruction: (q) => q.asText ? 'Lis bien, puis navigue vers le bon nombre !' : 'Compte les barres de dix et les cubes. Quelle île a le bon nombre ?',
+    instruction: (q) => q.asText ? `Lis bien, puis ${U.va} le bon nombre !` : `Compte les barres de dix et les cubes. ${cap(U.quelle)} a le bon nombre ?`,
     hint: () => ({ show: 'Les dizaines s’écrivent à gauche, les unités à droite ✋', say: 'Compte d’abord les dizaines, elles s’écrivent à gauche. Puis les unités, à droite.' }),
     explain: (q, w) => explainNumber(q.n, w),
     render(body, q, api) {
@@ -1424,15 +1438,15 @@ const ROOM_TYPES = {
   coffre: {
     subject: 'maths',
     make: () => ({ n: pickTens() }),
-    instruction: (q) => `Charge exactement ${q.n} cubes dans la cale, puis lève l’ancre !`,
+    instruction: (q) => U.charge(q.n),
     hint: (q) => ({ show: `${q.n} = ${duText(q.n)}`, say: `${q.n}, c'est ${duText(q.n)}.` }),
     explain(q, { d, u }) {
       const N = digits(q.n);
       return {
         show: `Pour ${q.n} : ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
-        html: `<div class="ex-pair">${numberCardHTML(q.n, 'Il faut ✅')}${numberCardHTML(d * 10 + u, 'Dans ta cale')}</div>
+        html: `<div class="ex-pair">${numberCardHTML(q.n, 'Il faut ✅')}${numberCardHTML(d * 10 + u, U.dansTa)}</div>
           <p class="ex-note">Le chiffre de gauche dit combien de <b class="ex-d">barres de 10</b>, celui de droite combien de <b class="ex-u">cubes</b>.</p>`,
-        say: `Pour faire ${q.n}, il faut ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, il y a ${plural(d, 'barre')} et ${plural(u, 'cube')}, ça fait ${d * 10 + u}.`,
+        say: `Pour faire ${q.n}, il faut ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. ${U.dansTa}, il y a ${plural(d, 'barre')} et ${plural(u, 'cube')}, ça fait ${d * 10 + u}.`,
       };
     },
     render: (body, q, api) => renderVault(body, q, api),
@@ -1442,16 +1456,16 @@ const ROOM_TYPES = {
   coffre100: {
     subject: 'maths',
     make: () => ({ n: pickHundred() }),
-    instruction: (q) => `Charge exactement ${q.n} cubes dans la cale, puis lève l’ancre !`,
+    instruction: (q) => U.charge(q.n),
     hint: (q) => ({ show: `${q.n} = ${cduText(q.n)}`, say: `${q.n}, c'est ${cduText(q.n)}.`, html: cduTableHTML(q.n) }),
     explain(q, { c, d, u }) {
       const N = cdu(q.n);
       const got = c * 100 + d * 10 + u;
       return {
         show: `Pour ${q.n} : ${plural(N.c, 'plaque')} de 100, ${plural(N.d, 'barre')} de 10 et ${plural(N.u, 'cube')} 👇`,
-        html: `<div class="ex-pair">${numberCard3HTML(q.n, 'Il faut ✅')}${numberCard3HTML(got, 'Dans ta cale')}</div>
+        html: `<div class="ex-pair">${numberCard3HTML(q.n, 'Il faut ✅')}${numberCard3HTML(got, U.dansTa)}</div>
           <p class="ex-note">Le 1er chiffre dit combien de <b class="ex-c">plaques de 100</b>, le 2e combien de <b class="ex-d">barres de 10</b>, le 3e combien de <b class="ex-u">cubes</b>.</p>`,
-        say: `Pour faire ${q.n}, il faut ${plural(N.c, 'plaque')} de cent, ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. Dans ta cale, ça fait ${got}.`,
+        say: `Pour faire ${q.n}, il faut ${plural(N.c, 'plaque')} de cent, ${plural(N.d, 'barre')} de dix et ${plural(N.u, 'cube')}. ${U.dansTa}, ça fait ${got}.`,
       };
     },
     render: (body, q, api) => renderVault(body, q, api),
@@ -1468,9 +1482,9 @@ const ROOM_TYPES = {
       return { n, kind, order, options: hundredOptions(n, kind === 'tableau' ? 3 : S.ped.choices) };
     },
     instruction: (q) => ({
-      blocs: 'Compte les plaques de 100, les barres de 10 et les cubes. Quelle île a le bon nombre ?',
-      texte: 'Lis bien, puis navigue vers le bon nombre !',
-      tableau: `Quelle île range bien le nombre ${q.n} ?`,
+      blocs: `Compte les plaques de 100, les barres de 10 et les cubes. ${cap(U.quelle)} a le bon nombre ?`,
+      texte: `Lis bien, puis ${U.va} le bon nombre !`,
+      tableau: `${cap(U.quelle)} range bien le nombre ${q.n} ?`,
     })[q.kind],
     hint: (q) => (q.kind === 'tableau'
       ? { show: 'Le 1er chiffre, ce sont les centaines, puis les dizaines, puis les unités ✋', say: 'Le premier chiffre, ce sont les centaines. Ensuite les dizaines, puis les unités.' }
@@ -1497,7 +1511,7 @@ const ROOM_TYPES = {
       const toWords = Math.random() < 0.4;
       return { n, toWords, options: hundredOptions(n, toWords ? 3 : S.ped.choices, !toWords) };
     },
-    instruction: (q) => (q.toWords ? `Comment s’écrit ${q.n} en lettres ? Navigue vers la bonne île !` : 'Lis le nombre écrit en lettres. Quelle île l’écrit en chiffres ?'),
+    instruction: (q) => (q.toWords ? `Comment s’écrit ${q.n} en lettres ? ${cap(U.va)} ${U.laBonne} !` : `Lis le nombre écrit en lettres. ${cap(U.quelle)} l’écrit en chiffres ?`),
     hint: (q) => wordsHint(q.n),
     explain(q, w) {
       if (!q.toWords) {
@@ -1560,7 +1574,7 @@ const ROOM_TYPES = {
       for (const x of near) if (options.length < S.ped.choices && x >= 0 && !options.includes(x)) options.push(x);
       return { a, b, op, ans, options: shuffle(options), small: a <= 10 && b <= 10 };
     },
-    instruction: (q) => `Combien font ${q.a} ${q.op === '+' ? 'plus' : 'moins'} ${q.b} ? Navigue vers la bonne île !`,
+    instruction: (q) => `Combien font ${q.a} ${q.op === '+' ? 'plus' : 'moins'} ${q.b} ? ${cap(U.va)} ${U.laBonne} !`,
     hint(q) {
       if (q.small) {
         const dots = q.op === '+'
@@ -1635,8 +1649,8 @@ const ROOM_TYPES = {
       return { word, listen, options: shuffle([word, ...wordTraps(word, listen, 2)]) };
     },
     instruction: (q) => q.listen
-      ? 'Mot du jour ! Écoute bien le mot, puis navigue vers l’île où il est écrit.'
-      : 'Mot du jour ! Trouve l’île où est écrit le même mot.',
+      ? `Mot du jour ! Écoute bien le mot, puis ${U.va} ${U.la} où il est écrit.`
+      : `Mot du jour ! Trouve ${U.la} où est écrit le même mot.`,
     hint: (q) => ({ show: `Le mot commence par « ${q.word[0]} » 👀`, say: q.word }),
     explain: (q, w) => explainWord(q.word, w),
     track: (q, firstTry) => recordWord(q.word, firstTry),
@@ -1667,7 +1681,7 @@ const ROOM_TYPES = {
       return { word, text, pic, fmt, options: shuffle([word, ...shuffle(bank.near).slice(0, 2)]) };
     },
     instruction: (q) => q.text
-      ? 'Mot du jour ! Quel mot manque dans la phrase ? Navigue vers la bonne île.'
+      ? `Mot du jour ! Quel mot manque dans la phrase ? ${cap(U.va)} ${U.laBonne}.`
       : ROOM_TYPES.ecouteMot.instruction(q),
     hint: (q) => (q.text
       ? { show: 'Écoute la phrase entière 👂', say: q.text.replace('___', q.word) }
@@ -1716,9 +1730,7 @@ const ROOM_TYPES = {
       const desc = ce1 && Math.random() < 0.4;
       return { nums: shuffle(nums), desc, target: [...nums].sort((x, y) => (desc ? y - x : x - y)) };
     },
-    instruction: (q) => q.desc
-      ? 'Allume les lanternes : touche les bouées du plus GRAND au plus petit !'
-      : 'Allume les lanternes : touche les bouées du plus petit au plus grand !',
+    instruction: (q) => U.ranger(q.desc),
     hint: (q) => ({
       show: `Cherche le plus ${q.desc ? 'grand' : 'petit'} nombre qui reste. Regarde d’abord les dizaines 👀`,
       say: `Cherche le plus ${q.desc ? 'grand' : 'petit'} nombre qui reste. Regarde d'abord les dizaines.`,
@@ -1739,7 +1751,7 @@ const ROOM_TYPES = {
       };
     },
     render(body, q, api) {
-      const row = h(`<div class="torches">${q.target.map(() => '<div class="torch"><span class="flame">🏮</span><span class="tval">?</span></div>').join('')}</div>`);
+      const row = h(`<div class="torches">${q.target.map(() => `<div class="torch"><span class="flame">${U.lanterne}</span><span class="tval">?</span></div>`).join('')}</div>`);
       const label = h(`<div class="order-hint">${q.desc ? 'plus grand ➜ plus petit' : 'plus petit ➜ plus grand'}</div>`);
       const pool = h(`<div class="stones">${q.nums.map((n, i) => `<button class="stone" style="--i:${i}"><span>${n}</span></button>`).join('')}</div>`);
       let pos = 0;
@@ -2036,10 +2048,21 @@ function renderStages() {
   const root = app.querySelector('.stages');
   root.innerHTML = `<h2>Choisis ton niveau</h2><div class="stage-list">${Object.entries(STAGES).map(([id, [name]]) => {
     const saved = id === stage ? S : load(id);
-    return `<button class="stage-card ${id === stage ? 'sel' : ''}" type="button" data-id="${id}" aria-pressed="${id === stage}">${boatSVG(saved.boat)}${name}<small>⭐ ${totalStars(saved)}</small></button>`;
+    return `<button class="stage-card ${id === stage ? 'sel' : ''}" type="button" data-id="${id}" aria-pressed="${id === stage}">${heroSVG('', saved)}${name}<small>⭐ ${totalStars(saved)}</small></button>`;
   }).join('')}</div>`;
   root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
     if (b.dataset.id === stage) SFX.click(); else changeStage(b.dataset.id);
+  }));
+}
+
+// Les étoiles, le carnet et les mondes ouverts restent les mêmes d'un univers à l'autre
+function renderUnivers() {
+  const root = app.querySelector('.univers');
+  if (!root) return;
+  root.innerHTML = `<h2>Choisis ton univers</h2><div class="stage-list">${Object.values(UNIVERS).map((x) =>
+    `<button class="stage-card ${x === U ? 'sel' : ''}" type="button" data-id="${x.id}" aria-pressed="${x === U}"><span class="univers-emoji" aria-hidden="true">${x.emoji}</span>${x.nom}<small>${x.resume}</small></button>`).join('')}</div>`;
+  root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.id === U.id) SFX.click(); else changeUnivers(b.dataset.id);
   }));
 }
 
@@ -2049,8 +2072,8 @@ function renderAdventures() {
   if (!root) return;
   root.classList.toggle('hidden', !isMaternelle());
   root.innerHTML = `<span class="eyebrow">MATERNELLE</span><h2>On découvre quoi ?</h2><div>${[
-    ['lecture', 'A b C', 'L’île des lettres', 'J’écoute, je trouve la lettre'],
-    ['maths', '🐚 3', 'Le trésor à compter', 'Je compte les coquillages'],
+    ['lecture', 'A b C', U.accueil.lettres, 'J’écoute, je trouve la lettre'],
+    ['maths', `${U.objet} 3`, U.accueil.nombres, U.accueil.nombresTexte],
     ['mix', '⭐', 'Tout explorer', 'Des lettres et des nombres'],
   ].map(([mode, toy, name, text]) => `<button class="adventure-pick" type="button" data-mode="${mode}"><span class="toy" aria-hidden="true">${toy}</span>${name}<small>${text}</small></button>`).join('')}</div>`;
   root.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { S.mode = b.dataset.mode; save(); SFX.good(); renderMap(); }));
@@ -2063,29 +2086,31 @@ function renderHome() {
     `<button data-v="${v}" class="${S[key] === v ? 'sel' : ''}">${label}</button>`).join('')}</div>`;
   document.getElementById('decor').innerHTML = '';
   app.innerHTML = `<section class="home art-home">
-    <header class="home-nav"><a class="home-brand" href="#">${nauticalIcon('compass')} <span>Les Îles Magiques</span></a><div class="home-links"><button class="btn ghost home-carnet" type="button">${nauticalIcon('book')} Carnet<span> du parent</span></button><button class="btn ghost home-map" type="button">Ma carte ${nauticalIcon('arrow')}</button></div></header>
+    <header class="home-nav"><a class="home-brand" href="#">${nauticalIcon('compass')} <span>${U.nom}</span></a><div class="home-links"><button class="btn ghost home-carnet" type="button">${nauticalIcon('book')} Carnet<span> du parent</span></button><button class="btn ghost home-map" type="button">Ma carte ${nauticalIcon('arrow')}</button></div></header>
     <div class="home-hero">
       <div class="hero-copy"><span class="eyebrow">UNE PETITE AVENTURE, CHAQUE JOUR</span>
         <h1 class="title">De grandes<br>découvertes.<br><span>À ton rythme.</span></h1>
-        <p class="subtitle">Un bateau, cinq mers et plein de trésors.<br>Apprendre devient une aventure !</p>
+        <p class="subtitle">${U.accueil.sousTitre}</p>
         <div class="home-actions"><button class="btn big go-btn">C’est parti ! ${nauticalIcon('arrow')}</button><a class="prepare-link" href="#preparation">Préparer mon voyage ${nauticalIcon('settings')}</a></div>
         <div class="hero-guide">${profSays(esc(profLine('hello')), 'happy')}</div>
       </div>
-      <div class="hero-art" aria-hidden="true"><img class="hero-island" src="assets/marine/tropical.webp" alt="" width="1448" height="1086"><div class="hero-boat">${boatSVG(S.boat)}</div><span class="hero-stamp">La curiosité<br>nous fait grandir ${nauticalIcon('star')}</span></div>
+      <div class="hero-art" aria-hidden="true"><img class="hero-island" src="${U.image(U.accueil.heros)}" alt="" width="1448" height="1086"><div class="hero-boat">${heroSVG()}</div><span class="hero-stamp">La curiosité<br>nous fait grandir ${nauticalIcon('star')}</span></div>
     </div>
     <section class="players"></section>
     <section class="stages"></section>
+    ${Object.keys(UNIVERS).length > 1 ? '<section class="stages univers"></section>' : ''}
     <section class="little-adventures"></section>
-    <div class="preparation-head" id="preparation"><span class="eyebrow">L’ATELIER DU CAPITAINE</span><h2>On prépare ton voyage ?</h2><p>Choisis ton équipage et personnalise ton aventure.</p></div>
+    <div class="preparation-head" id="preparation"><span class="eyebrow">${U.accueil.atelier}</span><h2>On prépare ton voyage ?</h2><p>${U.accueil.atelierTexte}</p></div>
     <div class="setup">
-      <fieldset class="setup-section captain-settings"><legend>${nauticalIcon('compass')} Le capitaine, c’est toi</legend>
+      <fieldset class="setup-section captain-settings"><legend>${nauticalIcon('compass')} ${U.accueil.enfant}</legend>
         <div class="field"><span>Ton prénom</span>${player.id ? `<b class="captain-name">${esc(S.name)}</b><button class="seg-btn remove-player" type="button">Retirer ce prénom</button>` : '<button class="seg-btn name-me" type="button">+ Ajouter un prénom</button>'}</div>
         <div class="field name-say-field ${player.id ? '' : 'no-name'}"><span>Ça se prononce <small>(écris-le comme ça se dit)</small></span><div class="voice-pick"><input id="name-say" maxlength="20" autocomplete="off" value="${esc(S.nameSay)}" placeholder="${esc(S.name)}"><button class="seg-btn test-name" type="button">▶ Écouter</button></div></div>
       </fieldset>
-      <fieldset class="setup-section boat-settings"><legend>${nauticalIcon('anchor')} Ton navire</legend>
-        <div class="boat-maker"><div class="boat-preview"><div class="mini-sea"></div>${boatSVG(S.boat)}</div><div class="boat-opts">
-          <div class="opt-row" data-k="pattern"><em>Voile</em><span class="opt-list chips">${BOAT_OPTIONS.pattern.map(([v, l]) => `<button class="chip ${S.boat.pattern === v ? 'sel' : ''}" data-v="${v}">${l}</button>`).join('')}</span></div>
-          ${[['hull', 'Coque'], ['sail', 'Tissu']].map(([k, l]) => `<div class="opt-row" data-k="${k}"><em>${l}</em><span class="opt-list swatches">${BOAT_OPTIONS[k].map((c) => `<button class="swatch ${S.boat[k] === c ? 'sel' : ''}" data-v="${c}" style="background:${c}" aria-label="${l} ${c}"></button>`).join('')}</span></div>`).join('')}
+      <fieldset class="setup-section boat-settings"><legend>${nauticalIcon(U.icone)} ${U.accueil.personnage}</legend>
+        <div class="boat-maker"><div class="boat-preview"><div class="mini-sea"></div>${heroSVG()}</div><div class="boat-opts">
+          ${U.personnage.reglages.map(([k, l, kind, values]) => `<div class="opt-row" data-k="${k}"><em>${l}</em><span class="opt-list ${kind}">${kind === 'chips'
+    ? values.map(([v, name]) => `<button class="chip ${lookOf(S)[k] === v ? 'sel' : ''}" data-v="${v}">${name}</button>`).join('')
+    : values.map((c) => `<button class="swatch ${lookOf(S)[k] === c ? 'sel' : ''}" data-v="${c}" style="background:${c}" aria-label="${l} ${c}"></button>`).join('')}</span></div>`).join('')}
         </div></div>
       </fieldset>
       <fieldset class="setup-section learning-settings"></fieldset>
@@ -2100,8 +2125,8 @@ function renderHome() {
         <button class="seg-btn test-sound" type="button">${nauticalIcon('sound')} Tester le son</button><small class="sound-report hidden"></small>
       </fieldset>
     </div>
-    <div class="home-bottom"><button class="btn big go-btn">Larguer les amarres ! ${nauticalIcon('arrow')}</button><p>Ton aventure est sauvegardée sur cet appareil.</p></div>
-    <footer class="game-footer">Les Îles Magiques <span>•</span> Un peu de magie, beaucoup de découvertes.<details><summary>Crédits des illustrations pédagogiques</summary><p>Pictogrammes Twemoji, Twitter et autres contributeurs, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details></footer>
+    <div class="home-bottom"><button class="btn big go-btn">${U.accueil.depart} ${nauticalIcon('arrow')}</button><p>Ton aventure est sauvegardée sur cet appareil.</p></div>
+    <footer class="game-footer">${U.nom} <span>•</span> Un peu de magie, beaucoup de découvertes.<details><summary>Crédits des illustrations pédagogiques</summary><p>Pictogrammes Twemoji, Twitter et autres contributeurs, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details></footer>
   </section>`;
 
   if (player.id) app.querySelector('.remove-player').addEventListener('click', removePlayer);
@@ -2109,11 +2134,11 @@ function renderHome() {
   app.querySelector('#name-say').addEventListener('input', (e) => { S.nameSay = e.target.value.trim(); save(); });
   app.querySelector('.test-name').addEventListener('click', () => speak(`Bravo ${S.name} !`));
   app.querySelectorAll('.opt-row').forEach((row) => row.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
-    S.boat[row.dataset.k] = b.dataset.v; save(); SFX.pop();
+    setLook(row.dataset.k, b.dataset.v); SFX.pop();
     row.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
     const prev = app.querySelector('.boat-preview');
-    prev.innerHTML = `<div class="mini-sea"></div>${boatSVG(S.boat)}`;
-    app.querySelector('.hero-boat').innerHTML = boatSVG(S.boat);
+    prev.innerHTML = `<div class="mini-sea"></div>${heroSVG()}`;
+    app.querySelector('.hero-boat').innerHTML = heroSVG();
     restart(prev, 'happy');
   })));
   app.querySelectorAll('.sound-settings .seg').forEach((g) => g.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
@@ -2129,6 +2154,7 @@ function renderHome() {
   app.querySelector('.home-carnet').addEventListener('click', () => { SFX.click(); Carnet.render(); });
   renderPlayers();
   renderStages();
+  renderUnivers();
   renderAdventures();
   app.querySelectorAll('.go-btn, .home-map').forEach((button) => button.addEventListener('click', () => { SFX.good(); renderMap(); }));
 
@@ -2222,46 +2248,46 @@ function totalStars(saved = S) {
   return Object.values(saved.worlds).reduce((t, w) => t + (w.best || 0), 0);
 }
 function isUnlocked(i) {
-  return i === 0 || !!(S.worlds[WORLDS[i - 1].id] || {}).done;
+  return i === 0 || !!(S.worlds[U.mondes[i - 1].id] || {}).done;
 }
 
 function mapWorldState(i) {
   if (!isUnlocked(i)) return 'locked';
-  return (S.worlds[WORLDS[i].id] || {}).done ? 'completed' : 'open';
+  return (S.worlds[U.mondes[i].id] || {}).done ? 'completed' : 'open';
 }
 
 function renderMap() {
   setTheme(null);
   document.getElementById('decor').innerHTML = '';
-  const nextIdx = WORLDS.findIndex((w, i) => mapWorldState(i) === 'open');
-  const destination = WORLDS[nextIdx < 0 ? 0 : nextIdx];
+  const nextIdx = U.mondes.findIndex((w, i) => mapWorldState(i) === 'open');
+  const destination = U.mondes[nextIdx < 0 ? 0 : nextIdx];
   app.innerHTML = `<section class="map illustrated-map">
     <header class="map-head">
       <button class="icon-btn" id="btn-home" title="Réglages">⚙️</button>
-      <div class="hello">Ahoy ${esc(S.name || 'moussaillon')} !</div>
+      <div class="hello">${U.carte.bonjour(esc(S.name))}</div>
       <div class="star-count">⭐ ${totalStars()} <span>étoiles</span></div>
     </header>
-    <div class="chart-title"><h1>Les Îles <span>Magiques</span></h1><span class="title-star" aria-hidden="true">★</span></div>
-    <p class="chart-direction">Départ au niveau 1, puis on remonte les îles ↑</p>
-    <div class="archipelago" aria-label="Carte des cinq mers">
-    ${chartScenery()}
-    <div class="chart-boat" aria-hidden="true">${boatSVG(S.boat)}</div>
-    <div class="worlds">${WORLDS.map((w, i) => {
+    <div class="chart-title"><h1>${U.carte.titre}</h1><span class="title-star" aria-hidden="true">★</span></div>
+    <p class="chart-direction">${U.carte.sens}</p>
+    <div class="archipelago" aria-label="${U.carte.mondes}">
+    ${U.route()}
+    <div class="chart-boat" aria-hidden="true">${heroSVG()}</div>
+    <div class="worlds">${U.mondes.map((w, i) => {
       const prog = S.worlds[w.id] || {};
       const state = mapWorldState(i);
       const open = state !== 'locked';
       const status = !open ? '🔒 Fermé' : state === 'completed' ? 'Ouvert · Rejouer' : 'Ouvert · Commencer';
-      const requirement = !open ? `Termine ${CHART_LABELS[WORLDS[i - 1].id]}` : '';
+      const requirement = !open ? `Termine ${U.courts[U.mondes[i - 1].id]}` : '';
       return `<button class="world-card ${open ? '' : 'locked'} ${i === nextIdx ? 'next' : ''}" data-i="${i}" data-world="${w.id}" data-state="${state}" aria-label="Niveau ${i + 1} : ${w.name} — ${open ? status : requirement}" aria-describedby="world-status-${w.id}" aria-disabled="${!open}" ${open ? '' : 'disabled'} style="--c1:${w.c1};--c2:${w.c2};--i:${i}">
         ${islandArt(w.id)}
-        <span class="w-name"><small>Niveau ${i + 1}</small>${CHART_LABELS[w.id]}</span>
+        <span class="w-name"><small>Niveau ${i + 1}</small>${U.courts[w.id]}</span>
         <span class="island-status" id="world-status-${w.id}">${status}</span>
         ${!open ? `<span class="world-requirement">${requirement}</span>` : state === 'completed' ? `<span class="world-progress">★ ${prog.best || 0} / ${prog.of || STEPS_PER_WORLD * 3}</span>` : ''}
       </button>`;
     }).join('')}</div>
     </div>
-    <div class="chart-crew">${chartProfessor()}<p class="crew-bubble">En route,<br>capitaine !</p></div>
-    <div class="chart-departure"><button class="btn big chart-continue" id="btn-continue">${nextIdx < 0 ? 'Repartir à l’aventure' : 'Continuer l’aventure'} <span aria-hidden="true">➜</span></button><span class="chart-destination">Cap sur ${CHART_LABELS[destination.id]} !</span></div>
+    <div class="chart-crew">${chartProfessor()}<p class="crew-bubble">${U.carte.bulle}</p></div>
+    <div class="chart-departure"><button class="btn big chart-continue" id="btn-continue">${nextIdx < 0 ? 'Repartir à l’aventure' : 'Continuer l’aventure'} <span aria-hidden="true">➜</span></button><span class="chart-destination">${U.carte.cap(U.courts[destination.id])}</span></div>
     <p class="chart-notice" role="status" aria-live="polite"></p>
     ${dailyWords().length && !isMaternelle() ? `<details class="words-board">
       <summary>📚 Mes mots du jour</summary>
@@ -2277,15 +2303,15 @@ function renderMap() {
     if (!isUnlocked(i)) {
       restart(c, 'shake'); SFX.bad();
       const notice = app.querySelector('.chart-notice');
-      notice.textContent = `Pour découvrir ${CHART_LABELS[WORLDS[i].id]}, termine d’abord ${CHART_LABELS[WORLDS[i - 1].id]}.`;
+      notice.textContent = `Pour découvrir ${U.courts[U.mondes[i].id]}, termine d’abord ${U.courts[U.mondes[i - 1].id]}.`;
       clearTimeout(noticeTimer);
       noticeTimer = setTimeout(() => { notice.textContent = ''; }, 5000);
       profMood(app, 'oops');
-      speak('Cette mer est encore fermée. Termine la mer d’avant pour l’ouvrir !');
+      speak(U.carte.ferme);
       return;
     }
     SFX.good();
-    startWorld(WORLDS[i]);
+    startWorld(U.mondes[i]);
   }));
   const map = app.querySelector('.map');
   requestAnimationFrame(() => {
@@ -2305,8 +2331,8 @@ function buildZone(z) {
   const world = RUN ? RUN.w.id : 'tropical';
   return h(`<div class="zone illustrated-zone world-${world}" style="--sky1:${z.sky[0]};--sky2:${z.sky[1]};--sea1:${z.sea[0]};--sea2:${z.sea[1]}">
     <div class="scene-ocean"></div><div class="scene-water-motion" aria-hidden="true"></div><div class="scene-light"></div>
-    <img class="scenic-island scenic-left" src="assets/marine/${world}.webp" alt="" aria-hidden="true">
-    <img class="scenic-island scenic-right" src="assets/marine/${world}.webp" alt="" aria-hidden="true">
+    <img class="scenic-island scenic-left" src="${U.image(world)}" alt="" aria-hidden="true">
+    <img class="scenic-island scenic-right" src="${U.image(world)}" alt="" aria-hidden="true">
     <div class="scene-sparkles" aria-hidden="true"></div>
   </div>`);
 }
@@ -2333,7 +2359,7 @@ async function showStepBanner() {
   const last = RUN.index >= RUN.steps.length;
   const el = h(`<div class="room-banner">
     <small>${last ? '🎁 Dernière étape' : `Étape ${RUN.index + 1} sur ${RUN.steps.length}`}</small>
-    <b>${last ? 'L’île au trésor' : RUN.steps[RUN.index].name}</b>
+    <b>${last ? U.tresor.etape : RUN.steps[RUN.index].name}</b>
   </div>`);
   document.body.append(el);
   SFX.magic();
@@ -2345,7 +2371,7 @@ function startWorld(w) {
   const run = {
     w,
     steps: buildSequence(S.mode, Aides.on('court') ? Math.min(3, S.ped.steps) : S.ped.steps).map((type, i) => ({ type, name: w.steps[i] })),
-    index: 0, stars: 0, busy: true, zone: ZONES[w.id][0],
+    index: 0, stars: 0, busy: true, zone: U.zones[w.id][0],
   };
   RUN = run;
   setTheme(w);
@@ -2353,7 +2379,7 @@ function startWorld(w) {
   app.innerHTML = `<section class="voyage-screen marine-voyage theme-${w.id}">
     <div id="zone-wrap"></div>
     <header class="topbar">
-      <button class="icon-btn" id="btn-map" title="Carte des mers" aria-label="Retour à la carte des mers">${nauticalIcon('compass')}</button>
+      <button class="icon-btn" id="btn-map" title="${U.carte.nom}" aria-label="${U.carte.retour}">${nauticalIcon('compass')}</button>
       <div class="track" id="track"></div>
       <div class="star-count" id="run-stars">${nauticalIcon('star')} 0</div>
       <button class="icon-btn" id="btn-sound" title="Son"></button>
@@ -2361,7 +2387,7 @@ function startWorld(w) {
     <div class="voyage-caption"><span>LE CARNET D’AVENTURE</span><b>${esc(w.name)}</b></div>
     <main class="stage away" id="stage"></main>
     <p class="sailing-status" id="sailing-status" role="status" aria-live="polite"></p>
-    <div class="boat" id="boat"><span class="wake"></span>${boatSVG(S.boat)}</div>
+    <div class="boat" id="boat"><span class="wake"></span>${heroSVG()}</div>
   </section>`;
   const first = buildZone(run.zone);
   first.classList.add('current');
@@ -2371,7 +2397,7 @@ function startWorld(w) {
   document.getElementById('track').innerHTML =
     '<div class="track-line"><div class="track-fill"></div></div>' +
     run.steps.map((_, i) => `<div class="node" style="left:${(i / n) * 100}%">${i + 1}</div>`).join('') +
-    `<div class="node chest-node" style="left:100%">🏝️</div><div class="track-avatar" style="left:0%">${boatSVG(S.boat)}</div>`;
+    `<div class="node chest-node" style="left:100%">${U.fin}</div><div class="track-avatar" style="left:0%">${heroSVG()}</div>`;
   updateTrack(false);
 
   const soundBtn = document.getElementById('btn-sound');
@@ -2423,7 +2449,7 @@ function updateRunStars() {
 function confirmQuit() {
   SFX.click();
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Quitter le voyage"><div class="confirm-card"><div class="dialog-emblem">${nauticalIcon('compass')}</div>
-    <h3>Retourner à la carte ?<br><small>Tu devras recommencer cette mer.</small></h3>
+    <h3>Retourner à la carte ?<br><small>${U.voyage.quitter}</small></h3>
     <div class="row"><button class="btn go stay">Je continue ! 💪</button><button class="btn ghost leave">Oui, quitter</button></div>
   </div></div>`);
   ov.querySelector('.stay').addEventListener('click', () => ov.remove());
@@ -2446,7 +2472,7 @@ function enterStep() {
   step.solved = false;
 
   const el = h(`<div class="room ${T.maternelle ? 'maternelle' : ''}" data-subject="${T.subject}">
-    <div class="exercise-meta"><span>${nauticalIcon(T.subject === 'lecture' ? 'book' : 'compass')} ${T.subject === 'lecture' ? (T.maternelle ? 'L’escale des lettres' : 'L’escale lecture') : 'L’escale des nombres'}</span><span>${RUN.index + 1} / ${RUN.steps.length}</span></div>
+    <div class="exercise-meta"><span>${nauticalIcon(T.subject === 'lecture' ? 'book' : 'compass')} ${T.subject === 'lecture' ? (T.maternelle ? `${U.voyage.escale} des lettres` : `${U.voyage.escale} lecture`) : `${U.voyage.escale} des nombres`}</span><span>${RUN.index + 1} / ${RUN.steps.length}</span></div>
     <div class="guide">
       <span class="guide-face prof-face">${profSVG()}</span>
       <div class="bubble">
@@ -2551,7 +2577,7 @@ function enterStep() {
       SFX.bad();
       boatMood('oops');
       profMood(el, 'oops');
-      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(OOPS));
+      say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(U.oups));
       if (msg) speak(msg);
       hintBtn.classList.remove('hidden');
       if (T.explain && wrong !== undefined) {
@@ -2599,7 +2625,7 @@ function offerPause() {
   RUN.paused = true; // une seule fois par voyage
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Une pause"><div class="confirm-card">
     <h3>Tu es à la moitié du voyage !<br><small>Tu peux t’étirer, boire un peu d’eau, puis repartir quand tu veux.</small></h3>
-    <div class="row"><button class="btn go" type="button">Je continue ⚓</button></div></div></div>`);
+    <div class="row"><button class="btn go" type="button">${U.voyage.pause}</button></div></div></div>`);
   ov.querySelector('button').addEventListener('click', () => { SFX.click(); ov.remove(); });
   document.body.append(ov);
   ov.querySelector('button').focus();
@@ -2610,13 +2636,13 @@ function showBravo(stars) {
   const msg = pick(BRAVO).replace(' {name}', S.name ? ` ${S.name}` : '');
   const little = ROOM_TYPES[RUN.steps[RUN.index].type].maternelle;
   const sub = RUN.steps[RUN.index].mistakes && !little ? 'Tu as cherché, et tu as trouvé !' : 'Tu as trouvé !';
-  const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Escale réussie"><div class="bravo-card"><span class="eyebrow">UNE NOUVELLE DÉCOUVERTE !</span>
-    <div class="bravo-av">${boatSVG(S.boat, 'happy')}</div>
+  const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="${U.voyage.reussie}"><div class="bravo-card"><span class="eyebrow">UNE NOUVELLE DÉCOUVERTE !</span>
+    <div class="bravo-av">${heroSVG('happy')}</div>
     <h2 class="bravo-title">${esc(msg)}</h2>
     <div class="bravo-stars">${[0, 1, 2].map((i) => `<span class="bstar ${i < stars ? '' : 'off'}" style="--d:${0.25 + i * 0.28}s">${nauticalIcon('star')}</span>`).join('')}</div>
     <p class="bravo-sub">${sub} ${esc(profLine('bravo'))}</p>
     <span class="bravo-prof">${profSVG('happy')}</span>
-    <button class="btn big go pulse next">${isLast ? 'Vers l’île au trésor ! 🏝️' : 'On met les voiles ! ⛵'}</button>
+    <button class="btn big go pulse next">${isLast ? U.voyage.versFin : U.voyage.suite}</button>
   </div></div>`);
   document.body.append(ov);
   for (let i = 0; i < stars; i++) setTimeout(() => SFX.star(i), 300 + i * 280);
@@ -2640,7 +2666,7 @@ async function goToNextStep() {
   run.index++;
   updateTrack();
   const last = run.index >= run.steps.length;
-  run.zone = last ? TREASURE_ZONE : ZONES[run.w.id][run.index];
+  run.zone = last ? U.zoneFin : U.zones[run.w.id][run.index];
   boatEl().classList.add('cruising');
   await Promise.all([slideToZone(run.zone), sleep(500).then(showStepBanner)]);
   if (!stillHere(run)) return;
@@ -2654,14 +2680,14 @@ async function goToNextStep() {
 function renderTreasure() {
   const { w } = RUN;
   const max = RUN.steps.length * 3;
-  const land = LANDS.sand;
+  const land = U.sols[U.zoneFin.land];
   const el = h(`<div class="treasure">
     <span class="eyebrow treasure-kicker">LE TRÉSOR DU VOYAGE</span><h2>Une belle aventure,<br>un trésor bien mérité !</h2>
-    <p class="tap-msg">Touche le coffre pour l’ouvrir 👇</p>
+    <p class="tap-msg">${U.tresor.consigne}</p>
     <div class="treasure-isle" style="--g1:${land.g1};--g2:${land.g2};--top:${land.top}">
-      <img class="treasure-shore" src="assets/marine/${w.id}.webp" alt="" aria-hidden="true">
-      <button class="chest idle" aria-label="Ouvrir le coffre">
-        <img class="chest-art chest-closed" src="assets/marine/chest-closed.webp" alt="" width="1448" height="1086"><img class="chest-art chest-open" src="assets/marine/chest-open.webp" alt="" width="1448" height="1086"><span class="chest-rays"></span>
+      <img class="treasure-shore" src="${U.image(w.id)}" alt="" aria-hidden="true">
+      <button class="chest idle" aria-label="${U.tresor.ouvrir}">
+        <img class="chest-art chest-closed" src="${U.coffre.ferme}" alt="" width="1448" height="1086"><img class="chest-art chest-open" src="${U.coffre.ouvert}" alt="" width="1448" height="1086"><span class="chest-rays"></span>
         <span class="chest-reward">${w.reward}</span>
         <span class="chest-lid"></span>
         <span class="chest-body"><span class="chest-lock">🔒</span></span>
@@ -2670,12 +2696,12 @@ function renderTreasure() {
     </div>
     <div class="treasure-result hidden"></div>
   </div>`);
-  el.querySelector('.tap-msg').insertAdjacentHTML('afterend', profSays('Le trésor est là ! Vas-y, ouvre-le !', 'think', 'treasure-prof'));
+  el.querySelector('.tap-msg').insertAdjacentHTML('afterend', profSays(U.tresor.prof, 'think', 'treasure-prof'));
   const stage = document.getElementById('stage');
   stage.replaceChildren(el);
   stage.classList.remove('away');
   scrollTo(0, 0);
-  speak('Te voilà sur l’île au trésor ! Touche le coffre pour l’ouvrir !');
+  speak(U.tresor.dit);
   RUN.busy = true;
   sleep(400).then(() => sailToIsland(el.querySelector('.treasure-isle'), 0.85));
 
@@ -2693,13 +2719,13 @@ function renderTreasure() {
     Confetti.burst(innerWidth / 2, innerHeight * 0.5, 160);
     setTimeout(() => Confetti.rain(180), 400);
 
-    const wIdx = WORLDS.indexOf(w);
+    const wIdx = U.mondes.indexOf(w);
     const wasDone = !!(S.worlds[w.id] || {}).done;
     // « of » : le maximum possible du voyage où ce record a été fait (le nombre d'étapes se règle)
     const { best = 0, of = STEPS_PER_WORLD * 3 } = S.worlds[w.id] || {};
     S.worlds[w.id] = RUN.stars > best ? { done: true, best: RUN.stars, of: max } : { done: true, best, of };
     save();
-    const next = WORLDS[wIdx + 1];
+    const next = U.mondes[wIdx + 1];
     const unlockedNow = next && !wasDone;
 
     speak(`Bravo ${S.name || ''} ! Tu as gagné ${w.rewardName} et ${RUN.stars} étoiles !`);
@@ -2708,12 +2734,12 @@ function renderTreasure() {
       <div class="card treasure-record"><span class="eyebrow">DANS TON CARNET DE VOYAGE</span>
         <div class="total">${nauticalIcon('star')} ${RUN.stars} <small>/ ${max}</small></div>
         ${RUN.stars > best && wasDone ? '<div>🏅 Nouveau record !</div>' : ''}
-        ${unlockedNow ? `<div>🔓 Nouvelle mer ouverte : ${next.emoji} ${next.name} !</div>` : ''}
-        ${!next && !wasDone ? '<div>🏆 Tu as exploré toutes les mers ! Capitaine !</div>' : ''}
+        ${unlockedNow ? `<div>🔓 ${U.tresor.nouveau} : ${next.emoji} ${next.name} !</div>` : ''}
+        ${!next && !wasDone ? `<div>🏆 ${U.tresor.toutFini}</div>` : ''}
       </div>
       <div class="row">
         <button class="btn ghost again">↺ Refaire ce voyage</button>
-        <button class="btn go big pulse to-map">Carte des mers 🗺️</button>
+        <button class="btn go big pulse to-map">${U.tresor.carte}</button>
       </div>`;
     setTimeout(() => res.classList.remove('hidden'), 1300);
     res.querySelector('.again').addEventListener('click', () => { SFX.click(); startWorld(w); });

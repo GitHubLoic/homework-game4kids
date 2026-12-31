@@ -89,7 +89,7 @@ const PHRASE_GROUPS = [
     ['Comme ce bateau est grand ___', '!', ['?'], 'On est surpris : il faut un point d’exclamation.'], ['Quelle belle surprise ___', '!', ['?'], 'On est surpris : il faut un point d’exclamation.'],
     ['Qui a mangé le gâteau ___', '?', ['.'], 'C’est une question : il faut un point d’interrogation.'],
   ] },
-  { ask: 'Quelle île dit le contraire, avec ne et pas ?', hint: 'On met ne et pas autour du verbe.', items: [
+  { get ask() { return `${cap(U.quelle)} dit le contraire, avec ne et pas ?`; }, hint: 'On met ne et pas autour du verbe.', items: [
     ['Le chat dort.', 'Le chat ne dort pas.', ['Le chien dort.', 'Le chat dort-il ?'], 'On a mis ne et pas autour du verbe dort.'], ['Je mange.', 'Je ne mange pas.', ['Je mange encore.', 'Tu manges.'], 'On a mis ne et pas autour du verbe mange.'],
     ['Il pleut.', 'Il ne pleut pas.', ['Pleut-il ?', 'Il pleut fort.'], 'On a mis ne et pas autour du verbe pleut.'], ['Le bateau avance.', 'Le bateau n’avance pas.', ['Le bateau avance vite.', 'Un bateau avance.'], 'On a mis ne et pas autour du verbe avance.'],
   ] },
@@ -234,7 +234,7 @@ const FRANCAIS_ROOMS = {
     },
     every: () => Object.entries(TWINS).flatMap(([pair, T]) => [...(T.look ? [{ pair, letter: T.look[0], grid: [] }] : []), ...(T.words || []).flatMap((w) => w.split(' ').map((ans) => ({ pair, ans, say: ans, options: w.split(' ') })))]),
     play: (q) => { if (q.say) speak(`${q.say}.`); },
-    instruction: (q) => (q.letter ? 'Touche toutes les lettres comme le modèle.' : 'Écoute le mot, puis navigue vers la bonne île !'),
+    instruction: (q) => (q.letter ? 'Touche toutes les lettres comme le modèle.' : `Écoute le mot, puis ${U.va} ${U.laBonne} !`),
     hint: (q) => ({ show: TWINS[q.pair].tip, say: TWINS[q.pair].tip }),
     explain: (q, w) => (q.letter ? { show: TWINS[q.pair].tip, html: `<div class="ex-op">${q.letter} ≠ ${w}</div>${note(TWINS[q.pair].tip)}`, say: TWINS[q.pair].tip }
       : { ...explainWord(q.ans, w), show: TWINS[q.pair].tip, say: `Le bon mot, c'est ${q.ans}. ${TWINS[q.pair].tip}` }),
@@ -266,8 +266,8 @@ const FRANCAIS_ROOMS = {
     },
     every: () => Object.values(SYLLABLES).flat().flatMap((g) => g.split(' ').map((ans) => ({ ans, say: ans, options: g.split(' ') }))),
     play: (q) => speak(`${q.say}.`),
-    instruction: () => 'Écoute la syllabe, puis navigue vers la bonne île !',
-    hint: () => ({ show: 'Écoute encore, puis lis chaque île tout bas.', say: 'Écoute encore, puis lis chaque île tout bas.' }),
+    instruction: () => `Écoute la syllabe, puis ${U.va} ${U.laBonne} !`,
+    hint: () => ({ show: `Écoute encore, puis lis ${U.chaque} tout bas.`, say: `Écoute encore, puis lis ${U.chaque} tout bas.` }),
     explain: (q, w) => ({ ...explainWord(q.ans, w), show: 'Regarde les lettres en couleur 👀', say: `Toi, tu as choisi ${w}. La bonne syllabe, c’est ${q.ans}. Regarde bien les lettres en couleur.` }),
     option: wordOption,
   })),

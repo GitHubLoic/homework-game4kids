@@ -307,7 +307,7 @@ const ACTIVITIES_MATERNELLE = {
   },
   maths: {
     petitCompte: ['Compter une collection', 'Je touche chaque coquillage, puis je choisis le nombre'],
-    petiteCollection: ['Construire une collection', 'Je mets 4 coquillages dans le bateau'],
+    get petiteCollection() { return ['Construire une collection', U.accueil.collection]; },
   },
 };
 // Les niveaux de l'accueil : [nom, classes qu'il contient, la première par défaut]
