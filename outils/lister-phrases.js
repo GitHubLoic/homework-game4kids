@@ -134,7 +134,7 @@ function lister() {
   all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { small: false }));
   [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
   all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
-  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...U.oups, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", U.carte.ferme, U.tresor.dit);
+  all(...BRAVO.map((t) => t.replace(' {name}', '')), ...U.oups, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", U.carte.ferme, U.tresor.dit, ...(U.phrases || []));
 
   Object.values(Observer.TESTS).forEach((T) => all(T.ask, T.askNumber || ''));
 

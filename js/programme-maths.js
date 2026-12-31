@@ -43,7 +43,7 @@ function compareWhy(a, b) {
 function lineHTML(q, buttons = false) {
   const ticks = Array.from({ length: 11 }, (_, i) => {
     const n = q.start + i * q.step;
-    const label = i === 0 || i === 10 || (i === 5 && q.i !== 5) ? n : i === q.i && !buttons ? '🛟' : '';
+    const label = i === 0 || i === 10 || (i === 5 && q.i !== 5) ? n : i === q.i && !buttons ? U.repere : '';
     return buttons ? `<button type="button" class="tick" data-i="${i}" aria-label="Trait ${i + 1}"><i></i><b>${label}</b></button>` : `<span class="tick"><i></i><b>${label}</b></span>`;
   });
   return `<div class="number-line">${ticks.join('')}</div>`;
@@ -190,6 +190,7 @@ const ORDERS = { avancer: ['⬆️', 'Avancer'], gauche: ['↩️', 'Tourner à 
 
 // --- Tableaux et diagrammes ---
 const CATCH = [['🐟', 'poissons'], ['🦀', 'crabes'], ['🐚', 'coquillages'], ['🦐', 'crevettes']];
+const catches = () => (U.recolte ? U.recolte.quoi : CATCH); // un univers peut compter autre chose que la pêche
 const chartHTML = (q, mark) => `<div class="chart">${q.rows.map(([e, name, n]) => `<div class="bar ${name === mark ? 'cur' : ''}"><span>${'<i></i>'.repeat(n)}</span><b>${e}</b></div>`).join('')}</div>`;
 const gridHTML = (q) => `<table class="grid-table"><tr><td></td><th>☀️ matin</th><th>🌙 soir</th></tr>${q.rows.map(([e, , m, s]) => `<tr><th>${e}</th><td>${m}</td><td>${s}</td></tr>`).join('')}</table>`;
 
@@ -644,7 +645,7 @@ const MATHS_ROOMS = {
 
   position: choiceRoom('maths', {
     make() {
-      const grid = shuffle(THINGS);
+      const grid = shuffle(U.choses || THINGS);
       const where = pick(Object.keys(PLACES));
       const [dx, dy] = PLACES[where];
       const spots = grid.map((_, i) => i).filter((i) => { const x = (i % 3) + dx; const y = Math.floor(i / 3) + dy; return x >= 0 && x < 3 && y >= 0 && y < 3; });
@@ -728,12 +729,12 @@ const MATHS_ROOMS = {
     make() {
       const counts = shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4); // tous différents : « le plus » n'a qu'une réponse
       if (isCE1() && Math.random() < 0.4) {
-        const rows = CATCH.slice(0, 3).map(([e, name]) => [e, name, rand(1, 9), rand(10, 19)]);
+        const rows = catches().slice(0, 3).map(([e, name]) => [e, name, rand(1, 9), rand(10, 19)]);
         const row = pick(rows);
         const soir = Math.random() < 0.5;
         return { mode: 'case', rows, row, soir, ans: soir ? row[3] : row[2], options: withTraps(soir ? row[3] : row[2], [soir ? row[2] : row[3], ...shuffle(rows.map((r) => (soir ? r[3] : r[2])))], 3) };
       }
-      const rows = CATCH.map(([e, name], i) => [e, name, counts[i]]);
+      const rows = catches().map(([e, name], i) => [e, name, counts[i]]);
       const mode = pick(['combien', 'plus', 'moins', 'écart']);
       const sorted = [...rows].sort((a, b) => a[2] - b[2]);
       if (mode === 'plus' || mode === 'moins') return { mode, rows, ans: sorted[mode === 'plus' ? 3 : 0][0], options: shuffle(rows.map((r) => r[0])) };
@@ -743,11 +744,11 @@ const MATHS_ROOMS = {
       return { mode, rows, low, high, ans: high[2] - low[2], options: nearAnswers(high[2] - low[2], [high[2], high[2] + low[2]], S.ped.choices) };
     },
     instruction: (q) => ({
-      case: `Combien de ${q.row && q.row[1]} a-t-on pêchés le ${q.soir ? 'soir' : 'matin'} ?`, combien: `Combien de ${q.row && q.row[1]} y a-t-il ?`,
+      case: `Combien de ${q.row && q.row[1]} a-t-on ${U.recolte ? U.recolte.fait : 'pêchés'} le ${q.soir ? 'soir' : 'matin'} ?`, combien: `Combien de ${q.row && q.row[1]} y a-t-il ?`,
       plus: 'Qu’est-ce qu’il y a le plus ?', moins: 'Qu’est-ce qu’il y a le moins ?', écart: `Combien de ${q.high && q.high[1]} y a-t-il de plus que de ${q.low && q.low[1]} ?`,
     }[q.mode]),
     hint: (q) => {
-      const t = q.mode === 'case' ? 'Suis la ligne avec un doigt, et la colonne avec un autre doigt.' : q.mode === 'écart' ? 'Compare les deux barres : compte ce qui dépasse.' : 'Regarde la hauteur des barres. Une case, c’est un animal.';
+      const t = q.mode === 'case' ? 'Suis la ligne avec un doigt, et la colonne avec un autre doigt.' : q.mode === 'écart' ? 'Compare les deux barres : compte ce qui dépasse.' : `Regarde la hauteur des barres. Une case, c’est un ${U.recolte ? U.recolte.un : 'animal'}.`;
       return { show: t, say: t };
     },
     explain(q) {

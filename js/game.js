@@ -293,7 +293,7 @@ const Confetti = (() => {
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
   function burst(x = innerWidth / 2, y = innerHeight / 2, n = 80) {
-    if (Aides.on('calme')) return;
+    if (Aides.on('calme') || U.calme) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 3 + Math.random() * 9;
@@ -623,6 +623,8 @@ function renderVault(body, q, api) {
 }
 
 // ================= Le bateau =================
+// Un univers calme n'a ni trajet ni attente : la réponse arrive dès que l'enfant touche
+const pauseTrajet = (ms) => (U.calme ? Promise.resolve() : sleep(ms));
 const boatEl = () => document.getElementById('boat');
 
 function placeBoat(x, bottom, dur = 0, scale = 1) {
@@ -674,6 +676,7 @@ async function sailTo(x, b, scale = 1) {
 
 // Navigue vers une île (frac < 1 : s'arrête en chemin)
 async function sailToIsland(isle, frac = 1) {
+  if (U.calme) return;
   const el = boatEl();
   if (!el || !isle.isConnected) return;
   const shore = isle.querySelector('.isle-land') || isle;
@@ -697,6 +700,7 @@ async function sailToIsland(isle, frac = 1) {
 }
 
 async function sailHome() {
+  if (U.calme) return;
   const p = boatHome();
   await sailTo(p.x, p.b, 1);
   if (boatEl()) boatEl().classList.toggle('tucked', p.hidden);
@@ -732,6 +736,7 @@ function buildIslands(container, all, api, onWin) {
   let busy = false;
   items.forEach((it, i) => {
     const isle = islandEl(it.html, i);
+    if (run.exemple && it.correct) isle.classList.add('exemple'); // une leçon montre la réponse au lieu de la demander
     isle.addEventListener('click', async () => {
       if (done || busy || isle.classList.contains('rocky') || !stillHere(run)) return;
       busy = true;
@@ -750,7 +755,7 @@ function buildIslands(container, all, api, onWin) {
           isle.classList.add('won');
           SFX.unlock();
           if (onWin) onWin();
-          await sleep(400);
+          await pauseTrajet(400);
           if (!stillHere(run)) return;
           api.success();
         } else {
@@ -759,7 +764,7 @@ function buildIslands(container, all, api, onWin) {
           restart(boatEl(), 'bonk');
           isle.classList.add('rocky');
           api.fail(undefined, it.value);
-          await sleep(450);
+          await pauseTrajet(450);
           if (!stillHere(run)) return;
           await sailHome();
         }
@@ -1064,7 +1069,7 @@ const ROOM_TYPES = {
       q.words = q.text.split(' ');
       return q;
     },
-    instruction: () => 'Repêche les mots dans l’ordre pour écrire la phrase de l’image !',
+    instruction: () => U.remettre || 'Repêche les mots dans l’ordre pour écrire la phrase de l’image !',
     hint: (q) => ({ show: 'Écoute la phrase 👂 Le premier mot a une majuscule !', say: q.text }),
     explain(q, { w, pos }) {
       const next = q.words[pos];
@@ -1215,7 +1220,7 @@ const ROOM_TYPES = {
             restart(boatEl(), 'bonk');
             const det = g.pieces.find((p) => p.kind === 'det').t.toLowerCase();
             api.fail(`Regarde bien ! « ${det} », c'est un petit mot du ${g.plural ? 'pluriel : il y en a plusieurs' : 'singulier : il n’y en a qu’un'}.`, { g });
-            await sleep(450);
+            await pauseTrajet(450);
             if (stillHere(run)) await sailHome();
             return;
           }
@@ -1896,7 +1901,7 @@ function renderPedagogy(root, open = []) {
       <div data-subject="lecture">${panel('lecture', 'Activités sur les lettres', acts('lecture'))}</div>
       <div data-subject="maths">${panel('maths', 'Activités sur les nombres', `${acts('maths')}
         <div class="ped-top">${one('nmax', 'Compter jusqu’à', nums(3, 5, 10))}</div>`)}</div>
-      ${panel('trip', 'Le voyage', `${one('choices', 'Réponses proposées', nums(2, 3))}${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
+      ${panel('trip', U.voyage.reglages || 'Le voyage', `${one('choices', 'Réponses proposées', nums(2, 3))}${one('steps', U.voyage.longueur || 'Étapes par voyage', nums(3, 4, 5, 6))}
         <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
         <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
     </div>` : `<div data-subject="lecture"><label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label></div>
@@ -1921,7 +1926,7 @@ function renderPedagogy(root, open = []) {
         ${one('fractions', 'Fractions', [['simples', 'Moitiés et quarts'], ['toutes', 'Toutes']])}
         ${one('euros', 'Payer jusqu’à (euros)', nums(10, 20, 50, 99))}
         ${one('cents', 'Les centimes', [[true, 'Avec'], [false, 'Sans']])}</div>`)}</div>
-      ${panel('trip', 'Le voyage', `${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
+      ${panel('trip', U.voyage.reglages || 'Le voyage', `${one('steps', U.voyage.longueur || 'Étapes par voyage', nums(3, 4, 5, 6))}
         <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
         <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
     </div>`}
@@ -2129,6 +2134,7 @@ function renderHome() {
     <footer class="game-footer">${U.nom} <span>•</span> Un peu de magie, beaucoup de découvertes.<details><summary>Crédits des illustrations pédagogiques</summary><p>Pictogrammes Twemoji, Twitter et autres contributeurs, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</p></details></footer>
   </section>`;
 
+  if (U.ecrans) U.ecrans.accueil();
   if (player.id) app.querySelector('.remove-player').addEventListener('click', removePlayer);
   else app.querySelector('.name-me').addEventListener('click', addPlayer);
   app.querySelector('#name-say').addEventListener('input', (e) => { S.nameSay = e.target.value.trim(); save(); });
@@ -2257,6 +2263,7 @@ function mapWorldState(i) {
 }
 
 function renderMap() {
+  if (U.ecrans) { U.ecrans.carte(); return; }
   setTheme(null);
   document.getElementById('decor').innerHTML = '';
   const nextIdx = U.mondes.findIndex((w, i) => mapWorldState(i) === 'open');
@@ -2574,7 +2581,7 @@ function enterStep() {
         showHint(hi);
         return;
       }
-      SFX.bad();
+      (U.calme ? SFX.pop : SFX.bad)();
       boatMood('oops');
       profMood(el, 'oops');
       say(step.mistakes >= 2 && !msg ? profLine('cheer') : msg || pick(U.oups));
@@ -2601,6 +2608,7 @@ function enterStep() {
       RUN.stars += stars;
       if (T.track) T.track(q, step.mistakes === 0);
       Carnet.record(step, q);
+      if (RUN.apres) { RUN.apres(el); return; } // une séance enchaîne à sa façon, sans étoiles ni fête
       updateRunStars();
       SFX.good();
       boatMood('happy');
@@ -2624,7 +2632,7 @@ function enterStep() {
 function offerPause() {
   RUN.paused = true; // une seule fois par voyage
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Une pause"><div class="confirm-card">
-    <h3>Tu es à la moitié du voyage !<br><small>Tu peux t’étirer, boire un peu d’eau, puis repartir quand tu veux.</small></h3>
+    <h3>${U.voyage.moitie || 'Tu es à la moitié du voyage !'}<br><small>Tu peux t’étirer, boire un peu d’eau, puis repartir quand tu veux.</small></h3>
     <div class="row"><button class="btn go" type="button">${U.voyage.pause}</button></div></div></div>`);
   ov.querySelector('button').addEventListener('click', () => { SFX.click(); ov.remove(); });
   document.body.append(ov);

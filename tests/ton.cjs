@@ -8,7 +8,7 @@ const JUDGING = /❌|✗|\bNon !|["'`«]\s?Non,|c[’']est faux|mauvaise? (?:ré
 const SKIP = /STORY_PICTURES = |^\s*(?:\/\/|\*|\/\*)/;
 
 const dir = path.join(__dirname, '..', 'js');
-const found = fs.readdirSync(dir).filter((f) => f.endsWith('.js')).flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n')
+const found = [...fs.readdirSync(dir), ...fs.readdirSync(path.join(dir, 'univers')).map((f) => path.join('univers', f))].filter((f) => f.endsWith('.js')).flatMap((f) => fs.readFileSync(path.join(dir, f), 'utf8').split('\n')
   .map((line, i) => [`${f}:${i + 1}`, line.replace(/\s\/\/ .*$/, '')])
   .filter(([, line]) => !SKIP.test(line) && JUDGING.test(line)).map(([at, line]) => `${at} ${line.match(JUDGING)[0]}`));
 assert.deepEqual(found, []);

@@ -63,7 +63,7 @@ function littleChoices(label, options, answer, api, { onRight, onWrong }) {
         }
         api.fail(onWrong);
         buttons.forEach((x) => x.classList.toggle('little-help', x.dataset.value === String(answer)));
-        await sleep(350);
+        await pauseTrajet(350);
         if (stillHere(run)) await sailHome();
         boat.classList.remove('answer-voyage');
       } finally {
@@ -178,7 +178,7 @@ const MATERNELLE_ROOMS = {
       const model = h(`<div class="little-model"><strong class="little-target">${q.n}</strong>${countModel(q.n)}</div>`);
       const slots = h(`<div class="little-slots" role="group" aria-label="${U.lesPlaces}"></div>`);
       const status = h(`<p class="little-status" role="status">${U.vide}</p>`);
-      const check = h(`<button class="btn go little-check" type="button">${nauticalIcon(U.icone)} En route !</button>`);
+      const check = h(`<button class="btn go little-check" type="button">${nauticalIcon(U.icone)} ${U.pret || 'En route !'}</button>`);
       let loaded = 0;
       let solved = false;
       for (let i = 0; i < q.max; i++) {

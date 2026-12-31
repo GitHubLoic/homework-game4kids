@@ -215,5 +215,5 @@ const Carnet = (() => {
     document.body.append(ov);
   }
 
-  return { wrong, record, render, results, today };
+  return { wrong, record, render, results, week, today };
 })();

@@ -1,0 +1,170 @@
+/* Le cahier de classe : une page claire, des lignes, une marge. Rien ne bouge et rien ne brille. */
+[data-univers="cahier"] { --encre: #23405f; --ligne: #dbe7f1; --marge: #e9a5a5; --fait: #2f7a55; }
+[data-univers="cahier"] body { background: #eceff1; }
+[data-univers="cahier"] :is(#decor, #confetti) { display: none; }
+
+/* --- L'accueil --- */
+[data-univers="cahier"] .art-home { background: #f7f7f2; }
+[data-univers="cahier"] .art-home .title span { color: #2f5d8c; }
+[data-univers="cahier"] .hero-art::before { background: none; }
+[data-univers="cahier"] .hero-island { width: 100%; margin: 0; filter: none; }
+[data-univers="cahier"] .hero-boat { width: 17%; right: 2%; }
+[data-univers="cahier"] :is(.hero-stamp, .boat-preview .mini-sea) { display: none; }
+[data-univers="cahier"] .boat-settings .boat-preview { background: #eef3f7; border-color: #c4d3df; }
+[data-univers="cahier"] .boat-preview .boat-svg { width: 96px; height: auto; }
+[data-univers="cahier"] .boat-svg, [data-univers="cahier"] .boat-svg * { animation: none; }
+[data-univers="cahier"] .opt-row { grid-template-columns: 64px minmax(0, 1fr); }
+/* l'exemple tiré au sort et le nombre d'étapes décrivent un voyage, pas une séance */
+[data-univers="cahier"] [data-panel="trip"] :is(summary small, .field:has(.trip), .redraw) { display: none; }
+
+/* --- La page --- */
+[data-univers="cahier"] .cahier-page {
+  position: relative; box-sizing: border-box; max-width: 900px; min-height: 100dvh; margin: 0 auto; padding: 16px 28px 48px 84px;
+  color: var(--encre); overflow: visible;
+  background: linear-gradient(90deg, transparent 58px, var(--marge) 58px 60px, transparent 60px), repeating-linear-gradient(#fffefa 0 31px, var(--ligne) 31px 32px);
+  box-shadow: 0 0 0 1px #d5dbe0;
+}
+[data-univers="cahier"] .cahier-haut { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+[data-univers="cahier"] .cahier-haut > :first-child { margin-right: auto; }
+[data-univers="cahier"] .cahier-page .btn { min-height: 48px; padding: 10px 18px; font-size: 18px; border: 2px solid var(--encre); border-radius: 10px; box-shadow: none; background: #fffefa; color: var(--encre); transform: none; }
+[data-univers="cahier"] .cahier-page .btn.go { background: var(--encre); color: #fff; }
+[data-univers="cahier"] .cahier-page .btn.big { font-size: 21px; padding: 13px 24px; }
+[data-univers="cahier"] .cahier-page .icon-btn { width: 48px; height: 48px; border-radius: 10px; box-shadow: none; background: #fffefa; }
+[data-univers="cahier"] .cahier-page .icon-btn.muted { opacity: .45; }
+[data-univers="cahier"] :is(.cahier-page, .cahier-page *):focus-visible { outline: 4px solid #e0a52e; outline-offset: 2px; }
+[data-univers="cahier"] .cahier-date { margin: 18px 0 6px; font: 400 18px/1.4 var(--font-read); text-decoration: underline; text-decoration-color: #c0504d; text-underline-offset: 5px; }
+[data-univers="cahier"] .cahier-page h1 { margin: 10px 0; font-size: clamp(26px, 4vw, 34px); line-height: 1.2; }
+[data-univers="cahier"] .cahier-competence { display: block; margin: 0; font: 700 clamp(19px, 2.6vw, 24px)/1.35 var(--font-read); overflow-wrap: anywhere; }
+[data-univers="cahier"] .cahier-ou { margin: 0 0 6px; font-size: 17px; color: #4b6075; }
+
+/* --- Ma séance --- */
+[data-univers="cahier"] .cahier-jour { display: grid; gap: 4px; padding: 16px 18px; background: #fffefa; border: 2px solid var(--encre); border-radius: 10px; }
+[data-univers="cahier"] .cahier-jour > :is(span, small) { font-size: 16px; line-height: 1.4; color: #4b6075; }
+[data-univers="cahier"] .cahier-nombre { margin: 18px 0 8px; font-size: 19px; font-weight: 600; }
+[data-univers="cahier"] .cahier-plan { display: grid; gap: 8px; margin: 0 0 22px; padding: 0; list-style: none; counter-reset: temps; }
+[data-univers="cahier"] .cahier-plan li { counter-increment: temps; display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; gap: 0 12px; min-height: 56px; padding: 8px 12px; background: #fffefa; border: 1px solid #c4d3df; border-radius: 10px; }
+[data-univers="cahier"] .cahier-plan li::before { content: counter(temps); grid-row: 1 / span 2; display: grid; place-items: center; width: 36px; height: 36px; border: 2px solid var(--encre); border-radius: 50%; font-weight: 700; }
+[data-univers="cahier"] .cahier-plan li:not(:has(small)) b { grid-row: 1 / span 2; }
+[data-univers="cahier"] .cahier-plan li.ici { border: 2px solid var(--encre); background: #eaf1f7; }
+[data-univers="cahier"] .cahier-plan b { font-size: 19px; }
+[data-univers="cahier"] .cahier-plan small { font-size: 16px; line-height: 1.35; color: #4b6075; }
+[data-univers="cahier"] .cahier-choix { margin-top: 26px; padding: 4px 16px; background: #fffefa; border: 1px solid #c4d3df; border-radius: 10px; }
+[data-univers="cahier"] .cahier-choix summary { padding: 12px 0; font-size: 18px; font-weight: 600; cursor: pointer; }
+[data-univers="cahier"] .cahier-choix h3 { margin: 10px 0 8px; font-size: 18px; }
+[data-univers="cahier"] .cahier-liste { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(230px, 100%), 1fr)); gap: 8px; margin-bottom: 16px; }
+[data-univers="cahier"] .cahier-liste .seg-btn { min-height: 48px; text-align: left; font-size: 16px; color: var(--encre); background: #fffefa; border: 1px solid #a9bccb; border-radius: 8px; }
+[data-univers="cahier"] .cahier-liste .seg-btn.sel { background: #eaf1f7; border: 2px solid var(--encre); box-shadow: none; }
+
+/* --- Les quatre temps, en haut de chaque page --- */
+[data-univers="cahier"] .cahier-temps { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 12px 0 0; padding: 0; list-style: none; font-size: 15px; color: #5b6e80; }
+[data-univers="cahier"] .cahier-temps li { display: flex; align-items: center; gap: 6px; }
+[data-univers="cahier"] .cahier-temps i { display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; border: 2px solid currentColor; border-radius: 50%; }
+[data-univers="cahier"] .cahier-temps .ici { font-weight: 700; color: var(--encre); }
+[data-univers="cahier"] .cahier-temps .ici i { color: #fff; background: var(--encre); border-color: var(--encre); }
+[data-univers="cahier"] .cahier-temps .vu i { background: #dcebe2; }
+
+/* --- L'exercice --- */
+[data-univers="cahier"] .marine-voyage .stage { max-width: none; padding: 6px 0 0; transition: none; }
+[data-univers="cahier"] .marine-voyage .room { gap: 18px; padding: 0; background: none; animation: none; }
+[data-univers="cahier"] .marine-voyage :is(.exercise-meta, .guide-face) { display: none; }
+[data-univers="cahier"] .marine-voyage .guide { width: 100%; }
+[data-univers="cahier"] .marine-voyage .bubble { flex-wrap: wrap; padding: 12px 14px; background: #fffefa; border: 1px solid #a9bccb; border-radius: 10px; color: var(--encre); font: 500 clamp(19px, 2.4vw, 23px)/1.45 var(--font-read); }
+[data-univers="cahier"] .marine-voyage .bubble::before { display: none; }
+[data-univers="cahier"] .marine-voyage .bubble-text { flex: 1 1 200px; min-width: 0; }
+[data-univers="cahier"] .marine-voyage .bubble .round-btn { width: 48px; height: 48px; min-width: 48px; border: 2px solid var(--encre); border-radius: 10px; background: #fffefa; box-shadow: none; animation: none; }
+[data-univers="cahier"] .marine-voyage .bubble .round-btn.hint { width: auto; padding: 0 14px; font: 600 18px var(--font-ui); white-space: nowrap; }
+[data-univers="cahier"] .marine-voyage .why-btn { min-height: 48px; border: 2px solid var(--encre); border-radius: 10px; background: #eaf1f7; color: var(--encre); box-shadow: none; animation: none; }
+[data-univers="cahier"] .marine-voyage :is(.hint-box, .explain) { max-width: none; background: #f3f7fa; border: 1px solid #a9bccb; border-radius: 10px; box-shadow: none; color: var(--encre); animation: none; }
+[data-univers="cahier"] .marine-voyage .explain mark.bad { background: #fbe6c9; color: #7a4a12; }
+[data-univers="cahier"] .marine-voyage :is(.sentence, .blocks-card, .scene.big, .big-number, .big-emoji, .story, .line-card, .clue-card, .queue, .listen-btn) { background: #fffefa; border: 1px solid #c4d3df; border-radius: 10px; box-shadow: none; color: var(--encre); animation: none; }
+[data-univers="cahier"] .marine-voyage .room-body :is(.tile, .key, .stone, .piece.tappable:not(.found)) { background: #fffefa; border: 2px solid #7f97ab; border-radius: 8px; box-shadow: none; color: var(--encre); animation: none; }
+[data-univers="cahier"] .marine-voyage .slot.filled { background: #eaf1f7; border-color: #7f97ab; }
+[data-univers="cahier"] .marine-voyage .vault-box { background: #f3f7fa; border: 2px solid #7f97ab; border-radius: 10px; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .vault-box::before { content: 'La boîte'; color: var(--encre); }
+[data-univers="cahier"] .marine-voyage .vault-box.open { border-color: var(--fait); box-shadow: none; animation: none; }
+[data-univers="cahier"] .marine-voyage .du-col { background: #fffefa; border: 1px solid #a9bccb; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .torch .flame { display: none; }
+[data-univers="cahier"] .marine-voyage .torch .tval { background: #fffefa; border: 2px solid #a9bccb; border-radius: 8px; box-shadow: none; animation: none; }
+[data-univers="cahier"] .marine-voyage .sea-map { background: #fffefa; border-color: var(--encre); }
+[data-univers="cahier"] .marine-voyage .sea-map span { border-color: var(--ligne); }
+[data-univers="cahier"] .marine-voyage .placing .here::before { content: '📍'; }
+[data-univers="cahier"] .marine-voyage .stone span { box-shadow: none; }
+/* la carte tient déjà la phrase : un second cadre et des lignes serrées gêneraient la lecture */
+[data-univers="cahier"] .marine-voyage .clue-card { padding-bottom: 14px; }
+[data-univers="cahier"] .marine-voyage .clue-card .sentence { border: 0; line-height: 1.75; }
+[data-univers="cahier"] .marine-voyage :is(.clue-card, .hint-box) mark:is(.k-adj, .k-propre, .k-pronom) { color: #2b2340; }
+/* une longue suite de nombres passe à la ligne au lieu de sortir de la page */
+[data-univers="cahier"] .marine-voyage .big-number { max-width: 100%; white-space: normal; text-align: center; line-height: 1.25; overflow-wrap: anywhere; }
+/* le bouton de quelques exercices communs porte une ancre */
+[data-univers="cahier"] .check .picture[alt^="⚓"] { display: none; }
+
+/* --- Les réponses : des étiquettes alignées, de même taille --- */
+[data-univers="cahier"] .marine-voyage .islands { --cw: 190px; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); align-items: stretch; gap: 14px; width: 100%; max-width: 760px; padding: 4px 0; }
+[data-univers="cahier"] .marine-voyage .islands.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); --cw: 170px; }
+[data-univers="cahier"] .marine-voyage .islands .tri-isle { --cw: 190px; }
+[data-univers="cahier"] .marine-voyage .island { width: 100%; animation: none; transition: none; border-radius: 10px; }
+[data-univers="cahier"] .marine-voyage .isle-sign { height: 100%; }
+[data-univers="cahier"] .marine-voyage :is(.isle-post, .isle-land) { display: none; }
+[data-univers="cahier"] .marine-voyage .isle-card { width: 100%; height: 100%; min-height: 84px; padding: 10px 6px; background: #fffefa; border: 2px solid #7f97ab; border-radius: 10px; box-shadow: none; transition: none; color: var(--encre); }
+[data-univers="cahier"] .marine-voyage .island:hover .isle-card { transform: none; background: #eaf1f7; }
+[data-univers="cahier"] .marine-voyage .island.rocky .isle-card { background: #f0f1f2; border: 2px dashed #a3abb3; color: #66727d; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .island.rocky::after { display: none; }
+[data-univers="cahier"] .marine-voyage .island:is(.won, .exemple, .chosen-ok) .isle-card { background: #e8f3ec; border: 3px solid var(--fait); box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .island:is(.won, .exemple)::before { content: '✓'; z-index: 3; position: absolute; top: -12px; left: auto; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; font-size: 20px; color: #fff; background: var(--fait); border: 2px solid #fffefa; border-radius: 50%; animation: none; transform: none; }
+[data-univers="cahier"] .marine-voyage .islands.resolved .island:not(.chosen) { opacity: .55; filter: none; }
+
+/* --- Maternelle : de grandes étiquettes, très peu de mots --- */
+[data-univers="cahier"] .marine-voyage .room.maternelle { padding-bottom: 0; }
+[data-univers="cahier"] .marine-voyage .little-choices { gap: 16px; }
+[data-univers="cahier"] .marine-voyage .little-choice { width: 150px; height: 130px; background: none; transition: none; transform: none; }
+[data-univers="cahier"] .marine-voyage .little-face { inset: 0; width: 100%; height: 100%; transform: none; font-size: 72px; color: var(--encre); background: #fffefa; border: 3px solid #7f97ab; border-radius: 12px; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .little-help .little-face { background: #fdf3d6; border-color: #c9932b; }
+[data-univers="cahier"] .marine-voyage .little-correct .little-face { background: #e8f3ec; border: 4px solid var(--fait); }
+[data-univers="cahier"] .marine-voyage :is(.little-model, .little-status) { background: #fffefa; border: 1px solid #c4d3df; border-radius: 10px; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .little-shell { background: #fffefa; border: 2px solid #a9bccb; border-radius: 10px; box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .little-shell.counted { background: #eaf1f7; border-color: var(--encre); box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .little-slots { background: #f3f7fa; border: 2px solid #7f97ab; border-radius: 12px; }
+[data-univers="cahier"] .marine-voyage .little-slot { background: #fffefa; border: 2px dashed #7f97ab; border-radius: 10px; box-shadow: none; color: #5b6e80; }
+[data-univers="cahier"] .marine-voyage .little-slot.filled { background: #eaf1f7; border-style: solid; }
+[data-univers="cahier"] .marine-voyage .little-target { background: #eaf1f7; border-color: #7f97ab; box-shadow: none; color: var(--encre); }
+[data-univers="cahier"] .petit .cahier-plan b { font-size: 21px; }
+[data-univers="cahier"] .petit .cahier-competence { font-size: 24px; }
+[data-univers="cahier"] .petit .cahier-liste .seg-btn { min-height: 64px; font-size: 18px; }
+
+/* rien ne saute quand un texte change ou quand une aide s'ouvre */
+[data-univers="cahier"] .marine-voyage :is(.bubble, .hint-box, .explain, .sentence, .clue-card *, .slots *, .ans, .qmark, .tval, .stone, .bump, .shake) { animation: none; }
+[data-univers="cahier"] .cahier-bilan .island:not(.exemple) { display: none; }
+[data-univers="cahier"] .cahier-bilan .islands.islands { display: flex; justify-content: center; }
+[data-univers="cahier"] .cahier-bilan .island.island { width: min(260px, 100%); }
+[data-univers="cahier"] .marine-voyage .little-count { display: flex; flex-wrap: wrap; justify-content: center; max-width: 240px; margin: 0 auto; gap: 8px 14px; }
+
+/* --- Après la réponse, l'exemple et la fin --- */
+[data-univers="cahier"] .cahier-suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; width: 100%; padding-top: 14px; border-top: 2px solid var(--ligne); scroll-margin-bottom: 20px; }
+[data-univers="cahier"] .cahier-suite p { margin: 0; font-size: 20px; font-weight: 600; color: var(--fait); }
+[data-univers="cahier"] .cahier-consigne { align-self: stretch; margin: 0; font: 400 19px/1.5 var(--font-read); }
+[data-univers="cahier"] .cahier-figure { display: flex; flex-direction: column; align-items: center; gap: 16px; width: 100%; }
+[data-univers="cahier"] .cahier-figure :is(.listen-card, .seg-btn, .vault-btns, .order-btns, .keypad, .order-hint) { display: none; }
+[data-univers="cahier"] :is(.cahier-figure, .big-number) .ans { color: var(--fait); font-weight: 700; }
+[data-univers="cahier"] .cahier-aide { max-width: 100%; padding: 12px; text-align: center; background: #f3f7fa; border-radius: 10px; font: 400 19px/1.5 var(--font-read); }
+[data-univers="cahier"] .cahier-retenir { box-sizing: border-box; width: 100%; padding: 14px 18px; background: #eaf1f7; border-left: 6px solid var(--encre); border-radius: 0 10px 10px 0; font: 400 19px/1.5 var(--font-read); }
+[data-univers="cahier"] .cahier-retenir p { margin: 6px 0 0; }
+[data-univers="cahier"] .cahier-boutons { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+[data-univers="cahier"] .cahier-appris { align-self: stretch; margin: 0; font-size: 20px; line-height: 1.5; }
+[data-univers="cahier"] .cahier-mot { margin: 0; font: 700 21px/1.5 var(--font-read); text-align: center; }
+
+@media (max-width: 640px) {
+  [data-univers="cahier"] .cahier-page { padding: 12px 12px 36px 30px; background: linear-gradient(90deg, transparent 18px, var(--marge) 18px 20px, transparent 20px), repeating-linear-gradient(#fffefa 0 31px, var(--ligne) 31px 32px); }
+  [data-univers="cahier"] .cahier-page .cahier-haut .btn { padding: 8px 12px; font-size: 16px; }
+  [data-univers="cahier"] .cahier-date { margin: 12px 0 4px; font-size: 16px; }
+  /* le titre de la page dit déjà où on en est */
+  [data-univers="cahier"] .cahier-temps span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  [data-univers="cahier"] .marine-voyage .islands, [data-univers="cahier"] .marine-voyage .islands.n4 { --cw: 145px; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  [data-univers="cahier"] .marine-voyage .islands .tri-isle { --cw: 145px; }
+  /* trois étiquettes : une par ligne, pour rester alignées et laisser la place aux mots longs */
+  [data-univers="cahier"] .marine-voyage .islands.n3 { grid-template-columns: 1fr; --cw: 170px; }
+  [data-univers="cahier"] .marine-voyage .islands.n3 .isle-card { min-height: 68px; }
+  [data-univers="cahier"] .marine-voyage .big-number { padding: 10px 12px; }
+  [data-univers="cahier"] .marine-voyage .little-choices { width: 100%; gap: 10px; }
+  [data-univers="cahier"] .marine-voyage .little-choice { flex: 1 1 90px; width: auto; max-width: 150px; height: 116px; }
+  [data-univers="cahier"] .marine-voyage .little-face { font-size: 60px; }
+}
