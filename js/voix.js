@@ -91,8 +91,10 @@ const GameVoice = (() => {
     for (const s of sentences(text)) {
       const plain = nameRe ? s.replace(nameRe, '$1') : s;
       if (!tokens(plain).length) continue;
-      const clips = server && plain !== s ? null : assemble(plain, slow);
-      if (clips) out.push(...clips.map((c) => ({ ...c, s: plain })));
+      // un héros d'exercice peut s'appeler comme l'enfant : la phrase enregistrée passe avant celle sans prénom
+      const whole = assemble(s, slow);
+      const clips = whole || (server && plain !== s ? null : assemble(plain, slow));
+      if (clips) out.push(...clips.map((c) => ({ ...c, s: whole ? s : plain })));
       else if (server) out.push({ said: forEar(s), gap: 0.3, s });
       else return null;
     }
