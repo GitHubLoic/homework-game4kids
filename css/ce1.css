@@ -1,0 +1,172 @@
+/* Activités de CE1 : paquets, horloge, monnaie, tableau de conjugaison. */
+.packs { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.pack { display: grid; grid-template-columns: repeat(5, 11px); gap: 4px; align-content: center; padding: 8px; background: #fffdf5; border: 2px solid #d9c48d; border-radius: 12px; }
+.pack i { width: 11px; height: 11px; background: #f97316; border-radius: 50%; }
+
+.clock { display: block; width: calc(var(--cw) * .62); height: auto; margin: 0 auto; }
+.clock-face { fill: #fff; stroke: #193858; stroke-width: 4; }
+.clock text { font: 700 11px Andika, sans-serif; fill: #193858; text-anchor: middle; dominant-baseline: central; }
+.clock line { stroke-linecap: round; }
+/* deux couleurs et deux longueurs : on peut distinguer les aiguilles sans voir les couleurs */
+.hand-hour { stroke: #c2410c; stroke-width: 6; }
+.hand-min { stroke: #2563eb; stroke-width: 3.5; }
+.clock-card .clock { width: 190px; }
+.ex-word .clock { width: 120px; }
+
+.money, .purse { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.tray { min-height: 104px; align-content: center; }
+/* le comptoir reprend la caisse de la cale, sans son étiquette */
+.shop .vault-box::before { content: none; }
+.shop .big-number { font-size: clamp(22px, 6vw, 46px); max-width: 100%; }
+.purse { gap: 12px; }
+.money-btn { padding: 0; background: none; border: 0; cursor: pointer; }
+.bill, .coin { display: grid; place-items: center; font: 700 19px Fredoka, sans-serif; color: #193858; }
+.bill { width: 92px; height: 50px; border: 3px solid #193858; border-radius: 7px; }
+.coin { width: 52px; height: 52px; border: 5px solid #b8860b; border-radius: 50%; background: #ececec; }
+.m2000 { background: #9cc7f0; } .m1000 { background: #f4a9a0; } .m500 { background: #d5dad3; }
+.m200 { border-color: #9aa3ab; background: #ffd966; }
+.m50, .m20, .m10 { width: 46px; height: 46px; font-size: 14px; background: #ffd966; }
+
+.problem p { margin: 0 0 14px; }
+.sentence.problem { font-size: clamp(20px, 2.6vw, 27px); line-height: 1.6; max-width: 700px; }
+.bars-model { width: min(340px, 100%); margin: 10px auto; font: 700 20px Andika, sans-serif; text-align: center; color: #193858; }
+.bars-model > b { display: block; padding: 4px; background: #fff0bd; border: 2px solid #193858; border-radius: 8px 8px 0 0; }
+.bars-model > div { display: flex; }
+.bars-model i { min-width: 40px; padding: 4px; font-style: normal; background: #d8ecfb; border: 2px solid #193858; border-top: 0; }
+.bars-model i + i { border-left: 0; background: #fbe0cf; }
+.verb-name { display: block; margin-top: 4px; font-size: .55em; color: #52706f; }
+.conj-table { display: grid; grid-template-columns: repeat(2, auto); grid-auto-flow: column; grid-template-rows: repeat(3, auto); justify-content: center; gap: 6px 26px; font-family: Andika, sans-serif; font-size: 21px; }
+.conj-table span { padding: 2px 10px; border-radius: 10px; }
+.conj-table .cur { background: #fff0bd; }
+.conj-table b { color: #c2410c; }
+
+/* Le reste du programme de CP et de CE1 */
+.big-number.small { font-size: clamp(20px, 5.2vw, 38px); max-width: 100%; }
+.isle-emoji { font-size: 46px; line-height: 1.1; }
+.line-card { width: 100%; padding: 14px 10px; background: #fffdf5; border-radius: 16px; }
+.number-line { position: relative; display: grid; grid-template-columns: repeat(11, 1fr); margin-top: 8px; border-top: 4px solid #193858; }
+.tick { display: grid; justify-items: center; min-height: 58px; padding: 0; background: none; border: 0; cursor: inherit; font: 700 clamp(11px, 3vw, 20px) Andika, sans-serif; color: #193858; }
+button.tick { cursor: pointer; }
+.tick i { width: 4px; height: 20px; background: #193858; }
+.queue, .counted { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 12px; font-size: clamp(26px, 6vw, 40px); background: #fffdf5; border-radius: 16px; }
+.queue small { font: 700 14px Andika, sans-serif; color: #52706f; }
+.queue .ringed { outline: 4px solid #f97316; border-radius: 12px; }
+.counted span { display: grid; justify-items: center; }
+.counted small { font: 700 14px Andika, sans-serif; }
+.posed { display: grid; justify-items: center; gap: 16px; }
+.posed-sum { justify-content: center; display: grid; grid-template-columns: repeat(calc(var(--cols) + 1), 52px); padding: 14px 20px; background: #fffdf5; border-radius: 16px; font: 700 36px/1.35 Andika, sans-serif; text-align: center; color: #193858; }
+.posed-sum small { min-height: 24px; font-size: 17px; color: #c2410c; }
+.posed-sum .rule { grid-column: 1 / -1; height: 4px; margin: 4px 0; background: #193858; }
+.posed-sum .slot { min-width: 0; min-height: 50px; border-radius: 10px; }
+.posed-sum .cur { background: #fff0bd; outline: 3px dashed #d9a520; }
+.posed-sum .struck { text-decoration: line-through; opacity: .5; }
+.keypad { display: grid; grid-template-columns: repeat(5, 54px); gap: 10px; }
+.key, .tile { min-width: 54px; min-height: 54px; padding: 4px 12px; font: 700 26px Andika, sans-serif; color: #193858; background: #fffdf5; border: 3px solid #193858; border-radius: 14px; cursor: pointer; }
+.tile:disabled { opacity: .25; }
+.frac { display: inline-grid; font: 700 30px/1.15 Andika, sans-serif; }
+.frac b:first-child { border-bottom: 4px solid currentColor; }
+.frac b { padding: 0 8px; }
+.share { display: flex; width: 150px; max-width: 100%; height: 44px; margin: 0 auto; border: 3px solid #193858; }
+.share i { flex: 1; background: #fff; border-left: 2px solid #193858; }
+.share i:first-child { border-left: 0; }
+.share .on { background: #f97316; }
+.pie { display: block; width: 84px; margin: 0 auto; }
+.pie path { fill: #fff; stroke: #193858; stroke-width: 2.5; }
+.pie .on { fill: #f97316; }
+.island .money { gap: 4px; }
+.island .bill { width: 46px; height: 28px; font-size: 13px; border-width: 2px; }
+.island .coin { width: 32px; height: 32px; font-size: 11px; border-width: 3px; }
+.clocks { display: flex; align-items: center; justify-content: center; gap: 12px; font-size: 28px; }
+.clocks .clock { width: min(34vw, 160px); margin: 0; }
+.ruler { width: 100%; padding: 14px 10px; background: #fffdf5; border-radius: 16px; }
+/* 13 cases : le zéro est au milieu de la première, le ruban part donc d'une demi-case */
+.ruler i { display: block; height: 20px; margin-left: calc(100% / 26); background: #f97316; }
+.ruler div { display: grid; grid-template-columns: repeat(13, 1fr); font: 700 clamp(11px, 3vw, 19px) Andika, sans-serif; text-align: center; color: #193858; background: linear-gradient(#ffe08a, #ffd15c); }
+.ruler b::before { content: ''; display: block; width: 2px; height: 10px; margin: 0 auto; background: #193858; }
+.ruler small { color: #52706f; }
+.ribbon { width: 130px; max-width: 100%; }
+.ribbon i { display: block; height: 18px; background: #db2777; border-radius: 4px; }
+.scale { display: flex; justify-content: space-between; width: 240px; margin: 30px auto; padding: 0 6px 6px; font-size: 48px; border-bottom: 8px solid #7a4a1d; border-radius: 6px; }
+.scale.left { transform: rotate(-12deg); }
+.scale.right { transform: rotate(12deg); }
+.shape { display: block; width: 130px; margin: 0 auto; overflow: visible; }
+.shape * { fill: #ffd98a; stroke: #193858; stroke-width: 3; stroke-linejoin: round; }
+.shape.angle path { fill: none; stroke-width: 5; stroke-linecap: round; }
+.ex-word .shape { width: 90px; }
+.scene-grid { display: grid; grid-template-columns: repeat(3, 1fr); width: min(280px, 100%); margin: 0 auto; font-size: 40px; text-align: center; background: #fffdf5; border: 3px solid #193858; border-radius: 14px; }
+.scene-grid span { padding: 6px; border: 1px solid #d9c48d; }
+.voyage { display: grid; justify-items: center; gap: 12px; }
+.sea-map { position: relative; display: grid; grid-template-columns: repeat(var(--size), 1fr); width: min(320px, 82vw); aspect-ratio: 1; background: #bfe9f2; border: 4px solid #193858; border-radius: 12px; }
+.sea-map span { display: grid; place-items: center; font-size: 28px; border: 1px solid #ffffffb0; }
+.ship { position: absolute; display: grid; place-items: center; width: calc(100% / var(--size)); aspect-ratio: 1; font-size: 26px; transition: left .3s, top .3s; }
+.ship i { position: absolute; inset: 0; font-size: 14px; font-style: normal; color: #c2410c; text-align: center; }
+.orders { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; min-height: 38px; margin: 0; padding: 4px 10px; list-style: none; font-size: 24px; background: #fffdf5; border-radius: 12px; }
+.orders .cur { background: #ffd15c; border-radius: 8px; }
+.order-btns, .tiles { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chart { display: flex; align-items: flex-end; justify-content: center; gap: 18px; min-height: 180px; }
+.bar { display: grid; justify-items: center; font-size: 28px; }
+.bar span { display: flex; flex-direction: column-reverse; border-bottom: 3px solid #193858; }
+.bar i { width: 34px; height: 16px; background: #2563eb; border: 1px solid #fff; }
+.bar.cur i { background: #f97316; }
+.grid-table { margin: 0 auto; border-collapse: collapse; font: 700 22px Andika, sans-serif; color: #193858; }
+.grid-table th, .grid-table td { padding: 6px 14px; border: 2px solid #193858; }
+.spell { display: grid; justify-items: center; gap: 12px; }
+.spell-word { min-width: 200px; min-height: 62px; padding: 4px 20px; font: 700 40px Andika, sans-serif; text-align: center; color: #193858; background: #fffdf5; border-radius: 14px; }
+.story { max-width: 720px; padding: 16px 20px; font: 400 clamp(19px, 2.6vw, 25px)/1.65 Andika, sans-serif; color: #193858; background: #fffdf5; border-radius: 16px; }
+.story-title { display: block; }
+.abc { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; font: 700 22px Andika, sans-serif; }
+.abc span { min-width: 26px; padding: 2px; text-align: center; border-radius: 8px; }
+.abc .cur { background: #ffd15c; }
+.k-adj { background: #fde68a; } .k-propre { background: #fbcfe8; } .k-pronom { background: #c7d2fe; }
+.explain .ex-hops { flex-wrap: wrap; }
+.isle-text { font: 700 clamp(12px, calc(var(--cw) * 1.35 / var(--len)), 28px)/1.2 Andika, sans-serif; color: #193858; }
+/* aucune place libre au bas de l'écran : le bateau attend hors de vue plutôt que de cacher une réponse */
+.boat.tucked { opacity: 0; }
+/* ces exercices n'utilisent pas le bateau : il cacherait leurs boutons */
+.voyage-screen:has(.posed, .voyage, .spell, .hunt, .shop) > .boat { visibility: hidden; }
+.hunt, .spell-model { display: grid; justify-items: center; gap: 14px; }
+.hunt .big-number, .hunt .tile { font-family: Andika, sans-serif; }
+.hunt-grid { display: grid; grid-template-columns: repeat(4, 64px); gap: 12px; }
+.tile.found { background: #bfe8c4; border-color: #298c71; }
+.spell-model { padding: 4px 20px; font: 700 40px Andika, sans-serif; color: #193858; background: #fff0bd; border-radius: 14px; }
+.spell-word .slot { display: inline-block; min-width: 40px; min-height: 48px; margin: 0 3px; border-bottom: 4px solid #193858; }
+
+/* Aides réglables */
+.aides-settings { grid-column: 1 / -1; order: 4; }
+.aide { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; cursor: pointer; }
+.aide input { -webkit-appearance: auto; appearance: auto; width: 26px; height: 26px; flex: none; accent-color: #258d98; }
+.aide small { display: block; }
+.aides-settings .starts { display: flex; flex-wrap: wrap; }
+.aides-settings .note { margin: 0; font-size: 15px; line-height: 1.5; color: #52706f; }
+.aide-preview > .sentence { font-size: clamp(20px, 3vw, 28px); padding: 10px 18px; box-shadow: none; }
+.aide-preview > .big-number { font-size: 38px; color: #193858; -webkit-text-stroke: 0; text-shadow: none; }
+.aide-preview { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px; margin: 12px 0; }
+.syl.s0 { color: #1d4ed8; } .syl.s1 { color: #c2410c; }
+.aide-espace :is(.sentence, .story, .isle-text, .word, .bubble-text, .ex-note) { letter-spacing: .1em; word-spacing: .3em; line-height: 1.9; }
+.aide-espace .isle-text { font-size: clamp(11px, calc(var(--cw) * 1.15 / var(--len)), 26px); line-height: 1.4; }
+.aide-grand :is(.bubble-text, .story, .ex-note, .sentence.problem) { font-size: clamp(23px, 3.4vw, 32px); }
+.aide-grand .marine-voyage .islands { --cw: clamp(140px, 40vw, 210px); }
+.aide-gros :is(.key, .tile, .seg-btn, .money-btn, .round-btn, .btn, .piece) { min-width: 60px; min-height: 60px; }
+.aide-gros :is(.keypad, .tiles, .purse, .order-btns, .hunt-grid) { gap: 16px; }
+.aide-gros .keypad { grid-template-columns: repeat(4, 62px); }
+.aide-gros .coin { width: 60px; height: 60px; }
+.aide-gros .tick { min-height: 90px; }
+.aide-reperes .grid-table tr:nth-child(even) > * { background: #fff0bd; }
+.aide-reperes .grid-table :is(td, th):nth-child(3) { box-shadow: inset 0 0 0 99px #2563eb22; }
+.aide-reperes .posed-sum > :is(b, small):not(.cur) { background: #1d4ed80f; }
+.aide-reperes .posed-sum .cur { background: #ffd15c; }
+.aide-calme .marine-voyage :is(.guide-face, .island, .isle-land::after, .round-btn, .why-btn, .boat-svg, .boat-svg *, .prof *, .waves, .scene-water-motion) { animation: none !important; }
+.aide-calme #zone-wrap { filter: saturate(.25) brightness(1.25); }
+.aide-calme #zone-wrap :is(img, svg, .scenic-island) { display: none; }
+.touchable :is(.sentence, .story [data-part], .story-title) { cursor: pointer; }
+.waiting .island, .waiting .check, .waiting .key { opacity: .55; }
+.pictos { display: flex; justify-content: center; align-items: center; gap: 12px; margin: 0 auto 10px; font: 700 18px Andika, sans-serif; color: #193858; background: #fffdf5; width: fit-content; padding: 6px 18px; border-radius: 14px; }
+.pictos span { display: grid; justify-items: center; }
+.pictos b { font-size: 30px; line-height: 1.1; }
+.pictos i { font-style: normal; }
+.aide-blocks { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; }
+.aide-blocks > div { display: grid; justify-items: center; gap: 4px; padding: 8px 12px; background: #fffdf5; border-radius: 12px; }
+.aide-table { display: grid; justify-items: center; gap: 8px; }
+.table-help { display: grid; grid-template-columns: repeat(2, auto); gap: 2px 26px; padding: 10px 18px; font: 700 19px Andika, sans-serif; color: #193858; background: #fffdf5; border-radius: 12px; }
+/* sur téléphone, le bandeau de l'exercice dépasse de quelques pixels et la page glissait de côté */
+.marine-voyage { overflow-x: clip; }

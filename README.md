@@ -1,6 +1,6 @@
 # Les Îles Magiques
 
-Jeu éducatif en français, de la moyenne section au CE1. En maternelle : premières lettres et quantités jusqu'à 10. En CP et CE1 : lecture, mots du jour, singulier/pluriel, nature des mots (déterminant, nom commun, verbe), calcul et manipulation des dizaines et centaines, dans cinq univers marins.
+Jeu éducatif en français, de la moyenne section au CE1. En maternelle : premières lettres et quantités jusqu'à 10. En CP et CE1 : lecture, mots du jour, singulier/pluriel, nature des mots (déterminant, nom commun, verbe), calcul et manipulation des dizaines et centaines, et le reste du programme : sons et syllabes, dictée, accords, vocabulaire, textes, multiplication, problèmes, opérations posées, heure, monnaie, mesures, géométrie, tableaux. Le tout dans cinq univers marins.
 
 ## Lancer le jeu
 
@@ -12,6 +12,16 @@ Ouvrir `http://localhost:8765`. Aucun gestionnaire de paquets ni compilation n'e
 
 « Qui joue ? » retient les prénoms et « Choisis ton niveau » propose Maternelle, CP et CE1. Les étoiles, les réglages et le bateau sont enregistrés par prénom et par niveau. Le prénom est facultatif et ne quitte pas l'appareil.
 
+## Les aides
+
+En CP et CE1, « Les aides » règle une par une des aides pour lire, écrire, compter, viser, comprendre une consigne ou rester concentré : lettres espacées, syllabes en couleur, cubes à côté des nombres, boutons agrandis, voix plus lente, mode calme… Elles sont coupées au départ et suivent l'enfant dans ses niveaux. Seules les aides choisies sont enregistrées, jamais le nom d'un trouble.
+
+## Le carnet du parent
+
+« Carnet », en haut de l'accueil, résume les résultats de chaque enfant et de chaque niveau : ce qui est acquis, ce qui se construit, ce qui reste à travailler, les erreurs qui reviennent et une proposition pour la semaine. Il compte les réussites du premier coup sur les 20 derniers exercices de chaque activité, et ne conclut pas en dessous de 8. Il s'imprime (ou s'enregistre en PDF) et s'efface. Rien ne quitte l'appareil.
+
+Depuis le carnet, « Observer » propose de courts jeux sans correction pour voir où un enfant se trompe, puis pour comparer avec et sans une aide. Ce n'est pas un test médical : il ne dit pas si un enfant a un trouble, ni s'il n'en a pas.
+
 ## Section maternelle
 
 Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe ». Les activités viennent de [myfirsthomework-game4kids](https://github.com/GitHubLoic/myfirsthomework-game4kids) (sans son thème dinosaures) : trouver la première lettre d'un mot entendu, compter des coquillages, construire une collection. Les consignes sont dites à voix haute, l'aide est toujours visible, et chaque escale réussie donne trois étoiles, même après des erreurs.
@@ -22,6 +32,10 @@ Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe
 - `js/artwork.js` : icônes et pictogrammes locaux partagés.
 - `js/prof.js` : professeurs, voix et humeurs.
 - `js/maternelle.js`, `css/maternelle.css` : activités de MS et GS.
+- `js/ce1.js`, `css/ce1.css` : multiplication, problèmes, heure, monnaie et conjugaison.
+- `js/programme-maths.js`, `js/programme-francais.js` : le reste du programme de CP et de CE1.
+- `js/aides.js` : aides réglables.
+- `js/carnet.js`, `js/observer.js`, `css/carnet.css` : résultats par enfant et jeux d'observation.
 - `js/word-audio.js` : joue les mots de la maternelle et leur début, avec la voix du professeur choisi.
 - `js/voix.js` : joue la voix des professeurs, enregistrée dans `assets/voix`.
 - `outils` : prépare ces enregistrements.
@@ -48,26 +62,25 @@ Ne sont pas enregistrés : le prénom de l'enfant (le professeur dit « Bravo ! 
 python3 serve.py --installer-voix
 ```
 
+Cette voix est faite avec [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (modèle sous licence OpenRAIL-M, dont les restrictions d'usage s'appliquent ; code sous licence MIT). Son timbre n'est pas celui des enregistrements.
+
 ### Refaire les enregistrements
 
-Après avoir changé une phrase du jeu, avec la voix installée, `ffmpeg` et Playwright, pendant que `python3 serve.py` tourne :
+Ce sont des voix de synthèse, créées avec [Qwen3-TTS](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base) (licence Apache 2.0). Chaque professeur garde la voix de son modèle, dans `outils/voix-modeles`.
+
+Après avoir changé une phrase du jeu, avec la voix Supertonic installée, `ffmpeg` et Playwright, pendant que `python3 serve.py` tourne :
 
 ```sh
 node outils/lister-phrases.js http://localhost:8765/ liste.json
-.voix/venv/bin/python outils/enregistrer.py liste.json
 ```
 
-La première commande signale les phrases que le jeu ne saurait pas dire. La seconde n'enregistre que ce qui est nouveau. Si le texte change sans changer les mots (la ponctuation, par exemple), il faut d'abord effacer l'ancien son.
+Cette commande signale les phrases que le jeu ne saurait pas dire. Ensuite, sur une copie de `assets/voix` et pour chaque professeur :
 
-Pour les sons de la maternelle, lancer d'abord, dans le même Python (avec `torch` et `transformers` en plus) :
+1. `outils/enregistrer.py` dit les nouvelles phrases avec Supertonic. Elles servent seulement de repère de prononciation.
+2. `outils/enregistrer-qwen.py` les dit avec Qwen, relit chaque son en phonèmes et refait les ratés.
+3. `outils/finir-qwen.py` reprend les lettres, les mots très courts et les mots de la maternelle, puis liste les sons encore douteux.
 
-```sh
-.voix/venv/bin/python outils/voix-maternelle.py liste.json
-```
-
-Ce script fait plusieurs prises de chaque son, relit leurs phonèmes et garde la mieux prononcée.
-
-Ce sont des voix de synthèse, créées avec [Supertonic 3](https://huggingface.co/Supertone/supertonic-3) (modèle sous licence OpenRAIL-M, dont les restrictions d'usage s'appliquent ; code sous licence MIT).
+Le mode d'emploi est en tête de chaque fichier. Qwen tourne sur un Mac à puce Apple, ou sur un autre ordinateur du réseau (`SERVEUR=http://…`).
 
 ## Tests
 
@@ -76,4 +89,9 @@ Avec Playwright, pendant que `python3 serve.py` tourne (`NAVIGATEUR=chrome` util
 ```sh
 node tests/joueurs.cjs
 node tests/maternelle.cjs
+node tests/ce1.cjs
+node tests/programme.cjs
+node tests/aides.cjs
+node tests/carnet.cjs
+node tests/observer.cjs
 ```

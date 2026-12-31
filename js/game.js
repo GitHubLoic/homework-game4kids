@@ -202,10 +202,11 @@ function speak(text, { queue = false, rate = 0.9, force = false } = {}) {
   if (S.name && S.nameSay) clean = clean.replace(new RegExp(`(^|[^\\p{L}])${S.name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}])`, 'giu'), `$1${S.nameSay}`);
   if (!clean) return null;
   const u = gameVoiceReady() && GameVoice.speak(clean, {
+    pace: Aides.on('lent') ? 0.9 : 1, // plus lent, la voix deviendrait trop grave
     prof: PROFS[S.prof] ? S.prof : 'bulle', rate: rate * curProf().voice.game, slow: rate < 0.8, queued: queue, name: S.nameSay || S.name,
     fallback: (rest) => { if (rest) systemSpeak(rest, true, rate); },
   });
-  if (!u) return systemSpeak(clean, queue, rate);
+  if (!u) return systemSpeak(clean, queue, rate * (Aides.on('lent') ? 0.8 : 1));
   if (!queue && 'speechSynthesis' in window && (speechSynthesis.speaking || speechSynthesis.pending)) speechSynthesis.cancel();
   return u;
 }
@@ -278,6 +279,7 @@ const Confetti = (() => {
     if (!running) { running = true; requestAnimationFrame(loop); }
   }
   function burst(x = innerWidth / 2, y = innerHeight / 2, n = 80) {
+    if (Aides.on('calme')) return;
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const sp = 3 + Math.random() * 9;
@@ -619,8 +621,26 @@ function placeBoat(x, bottom, dur = 0, scale = 1) {
   el.style.setProperty('--scale', scale);
 }
 
+// Au centre, ou à côté si le bateau y cachait une réponse ou un bouton
 function boatHome() {
-  return { x: innerWidth / 2 - boatEl().offsetWidth / 2, b: Math.max(6, innerHeight * 0.015) };
+  const w = boatEl().offsetWidth;
+  const b = Math.max(6, innerHeight * 0.015);
+  const top = innerHeight - b - boatEl().offsetHeight;
+  const busy = [...document.querySelectorAll('#stage .isle-sign, #stage .room-body button:not(.island), #stage .room-body .sentence, #stage .story, #stage .big-number, #stage .blocks-card')]
+    .map((x) => x.getBoundingClientRect()).filter((r) => r.width && r.bottom > top && r.top < innerHeight - b);
+  const free = (x) => busy.every((r) => x + w < r.left || x > r.right);
+  const middle = innerWidth / 2 - w / 2;
+  for (let d = 0; middle - d >= 0; d += 12) {
+    const x = [middle - d, middle + d].find(free);
+    if (x !== undefined) return { x, b, hidden: false };
+  }
+  return { x: middle, b, hidden: true };
+}
+function dockBoat() {
+  if (!RUN || RUN.busy || !boatEl() || boatEl().classList.contains('sailing') || document.querySelector('.islands.navigating, .islands.resolved')) return;
+  const p = boatHome();
+  placeBoat(p.x, p.b);
+  boatEl().classList.toggle('tucked', p.hidden);
 }
 
 async function sailTo(x, b, scale = 1) {
@@ -631,6 +651,7 @@ async function sailTo(x, b, scale = 1) {
   const deltaBottom = b - (innerHeight - r.bottom);
   el.style.setProperty('--trail-angle', `${Math.atan2(x - r.left, deltaBottom) * 180 / Math.PI}deg`);
   el.style.setProperty('--tilt', `${x > r.left + 4 ? 7 : x < r.left - 4 ? -7 : 0}deg`);
+  el.classList.remove('tucked');
   el.classList.add('sailing');
   placeBoat(x, b, dur, scale);
   await sleep(dur * 1000);
@@ -664,6 +685,7 @@ async function sailToIsland(isle, frac = 1) {
 async function sailHome() {
   const p = boatHome();
   await sailTo(p.x, p.b, 1);
+  if (boatEl()) boatEl().classList.toggle('tucked', p.hidden);
 }
 
 function boatMood(mood) {
@@ -688,7 +710,8 @@ function islandEl(html, i) {
   </button>`);
 }
 
-function buildIslands(container, items, api, onWin) {
+function buildIslands(container, all, api, onWin) {
+  const items = Aides.fewer(all);
   const row = islandsRow(items.length);
   const run = RUN;
   let done = false;
@@ -858,12 +881,15 @@ const NATURES = {
   d: { one: 'le déterminant', many: 'déterminants', label: 'Déterminant', eg: 'le, une, mes…', a: 'un déterminant', cls: 'det' },
   n: { one: 'le nom commun', many: 'noms communs', label: 'Nom commun', eg: 'chat, école…', a: 'un nom commun', cls: 'nom' },
   v: { one: 'le verbe', many: 'verbes', label: 'Verbe', eg: 'manger, courir…', a: 'un verbe', cls: 'verbe' },
-  a: { a: 'un adjectif', why: 'il dit comment est le nom.' },
-  p: { a: 'un nom propre avec une majuscule', why: 'c’est le nom d’une seule personne.' }, // « avec » juste après : sinon la voix avale la fin de « propre »
-  r: { a: 'un pronom', why: 'il dit qui fait l’action, sans la nommer.' },
+  a: { one: 'l’adjectif', many: 'adjectifs', label: 'Adjectif', eg: 'petit, bleue…', cls: 'adj', a: 'un adjectif', why: 'il dit comment est le nom.' },
+  p: { one: 'le nom propre', many: 'noms propres', label: 'Nom propre', eg: 'Léo, Zoé…', cls: 'propre', a: 'un nom propre avec une majuscule', why: 'c’est le nom d’une seule personne.' }, // « avec » juste après : sinon la voix avale la fin de « propre »
+  r: { one: 'le pronom', many: 'pronoms', label: 'Pronom', eg: 'je, elle, nous…', cls: 'pronom', a: 'un pronom', why: 'il dit qui fait l’action, sans la nommer.' },
   o: { a: 'un mot invariable', why: 'il s’écrit toujours pareil.' },
 };
 const NATURE_TIPS = {
+  a: 'L’adjectif dit comment est le nom : petit, bleue, calme.',
+  p: 'Le nom propre est le nom d’une seule personne ou d’un seul lieu. Il a une majuscule.',
+  r: 'Le pronom remplace un nom : je, tu, il, elle, nous, vous, ils, elles.',
   d: 'Le déterminant est un petit mot placé devant le nom : le, la, un, une, des, mon, ses…',
   n: 'Le nom commun désigne une personne, un animal ou une chose. On peut mettre « un », « une » ou « des » devant.',
   v: 'Le verbe dit souvent ce qu’on fait. On peut mettre « ne » et « pas » autour de lui.',
@@ -882,7 +908,10 @@ function grammarItems(allowed = S.ped.natures) {
   const kinds = [];
   while (kinds.length <= S.ped.rounds) kinds.push(...shuffle(allowed));
   if (allowed.length > 1) shuffle(kinds.splice(0)).forEach((k) => kinds.push(k));
-  return shuffle(GRAMMAR_SENTENCES).slice(0, S.ped.rounds).map((line, i) => {
+  const lines = shuffle(GRAMMAR_SENTENCES);
+  return kinds.slice(0, S.ped.rounds).map((kind, i) => {
+    // toutes les phrases n'ont pas d'adjectif, de nom propre ou de pronom
+    const [line] = lines.splice(lines.findIndex((l) => parseGrammar(l).some((w) => w.k === kind)), 1);
     const words = parseGrammar(line);
     const target = pick(words.map((w, j) => (w.k === kinds[i] ? j : -1)).filter((j) => j >= 0));
     return { words, kind: kinds[i], target };
@@ -910,6 +939,7 @@ function natureClue(words, i) {
   const t = w.t.toLowerCase();
   if (w.k === 'v') return `Regarde : on peut dire « ${/^[aeiouyéèêâîh]/i.test(t) ? `n’${t} pas` : `ne ${t} pas`} ».`;
   if (w.k === 'n') return `Regarde : il désigne une personne, un animal ou une chose, et il a un petit mot devant : « ${words.slice(0, i).filter((x) => x.k === 'd').pop().t.toLowerCase()} ».`;
+  if (w.k !== 'd') return `Regarde : ${NATURES[w.k].why}`;
   return `Regarde : c’est un petit mot, et il accompagne un nom commun : « ${words.slice(i).find((x) => x.k === 'n').t} ».`;
 }
 const wordNature = (words, i) => `« ${words[i].t.toLowerCase()} », c’est ${NATURES[words[i].k].a} : ${natureWhy(words, i)}`
@@ -1324,7 +1354,8 @@ const ROOM_TYPES = {
       };
     },
     render(body, q, api) {
-      const row = islandsRow(3);
+      const kinds = ['d', 'n', 'v', ...['a', 'p', 'r'].filter((k) => S.ped.natures.includes(k))];
+      const row = islandsRow(kinds.length);
       const ui = grammarRounds(body, q, api, {
         ask: ROOM_TYPES.natureMot.instruction,
         show(g, { text }) {
@@ -1333,7 +1364,7 @@ const ROOM_TYPES = {
           row.querySelectorAll('.island').forEach((x) => x.classList.remove('chosen-ok'));
         },
       });
-      ['d', 'n', 'v'].forEach((k, i) => {
+      kinds.forEach((k, i) => {
         const isle = islandEl(`<div class="tri-label"><b>${NATURES[k].label}</b><small>${NATURES[k].eg}</small></div>`, i);
         isle.classList.add('tri-isle');
         isle.setAttribute('aria-label', NATURES[k].label);
@@ -1733,7 +1764,7 @@ const ROOM_TYPES = {
   },
 };
 
-Object.assign(ROOM_TYPES, MATERNELLE_ROOMS);
+Object.assign(ROOM_TYPES, MATERNELLE_ROOMS, CE1_ROOMS, MATHS_ROOMS, FRANCAIS_ROOMS);
 
 const DAILY_TYPES = ['ecouteMot', 'phraseTrou'];
 
@@ -1859,8 +1890,12 @@ function renderPedagogy(root, open = []) {
     </div>` : `<div data-subject="lecture"><label class="field"><span>Les mots du jour</span><small>Sépare les mots par des espaces.</small><textarea id="daily" rows="3" spellcheck="false">${esc(dailyWords().join(' '))}</textarea></label></div>
     <div class="ped-panels">
       <div data-subject="lecture">${panel('lecture', 'Activités de français', `${acts('lecture')}
-        <div class="ped-top">${many('natures', 'Natures à travailler', [['d', 'Déterminant'], ['n', 'Nom'], ['v', 'Verbe']])}
-        ${one('rounds', 'Phrases par exercice de grammaire', nums(2, 3, 4, 5))}</div>
+        <div class="ped-top">${many('natures', 'Natures à travailler', [['d', 'Déterminant'], ['n', 'Nom'], ['v', 'Verbe'], ['a', 'Adjectif'], ['p', 'Nom propre'], ['r', 'Pronom']])}
+        ${one('rounds', 'Phrases par exercice de grammaire', nums(2, 3, 4, 5))}
+        ${many('jumelles', 'Lettres jumelles', Object.keys(TWINS).map((k) => [k, k.split('').join(' / ')]))}
+        ${one('sons', 'Sons et syllabes', [['simples', 'Simples (ou, on, ch…)'], ['tous', 'Aussi les difficiles (eil, gn…)']])}
+        ${many('regles', 'Règles d’écriture', Object.entries(SPELL_RULES).slice(0, S.level === 'CP' ? 2 : 5))}
+        ${many('tenses', 'Temps à conjuguer', Object.entries(TENSES).map(([k, [name]]) => [k, name]))}</div>
         <small class="note">« Nature du mot souligné » a besoin d’au moins deux natures : avec une seule, le jeu utilise les trois.</small>`)}</div>
       <div data-subject="maths">${panel('maths', 'Activités de maths', `${acts('maths')}
         <div class="ped-top">${one('nmax', 'Dizaines et unités jusqu’à', nums(19, 39, 59, 69, 99))}
@@ -1868,7 +1903,12 @@ function renderPedagogy(root, open = []) {
         ${many('ops', 'Calcul mental', [['+', 'Additions'], ['-', 'Soustractions']])}
         ${one('calcMax', 'Calculs jusqu’à', nums(10, 20, 50, 100))}
         ${one('carry', 'Passage de la dizaine (8 + 7)', [[true, 'Avec'], [false, 'Sans']])}
-        ${one('choices', 'Réponses proposées', nums(2, 3, 4))}</div>`)}</div>
+        ${one('choices', 'Réponses proposées', nums(2, 3, 4))}
+        ${many('tables', 'Tables de multiplication', [2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => [String(n), n]))}
+        ${one('clock', 'Lire l’heure', [[0, 'Heures'], [30, 'Et demie'], [15, 'Et quart']])}
+        ${one('fractions', 'Fractions', [['simples', 'Moitiés et quarts'], ['toutes', 'Toutes']])}
+        ${one('euros', 'Payer jusqu’à (euros)', nums(10, 20, 50, 99))}
+        ${one('cents', 'Les centimes', [[true, 'Avec'], [false, 'Sans']])}</div>`)}</div>
       ${panel('trip', 'Le voyage', `${one('steps', 'Étapes par voyage', nums(3, 4, 5, 6))}
         <div class="field"><span>Exemple de voyage</span><ol class="trip"></ol></div>
         <button class="seg-btn redraw" type="button">Voir un autre exemple</button>`)}
@@ -1920,7 +1960,7 @@ function renderPedagogy(root, open = []) {
     } else {
       if (freq) { P.freq[freq] = Number(raw); g.closest('.act').classList.toggle('off', raw === '0'); }
       else if (key === 'mode') S.mode = raw;
-      else P[key] = raw === 'true' ? true : raw === 'false' ? false : Number(raw);
+      else P[key] = raw === 'true' ? true : raw === 'false' ? false : ['fractions', 'sons'].includes(key) ? raw : Number(raw);
       g.querySelectorAll('button').forEach((x) => mark(x, x === b));
     }
     save();
@@ -1967,7 +2007,7 @@ function addPlayer() {
     } catch (err) { return; }
     // « Sans prénom » disparaît une fois ses étoiles reprises, ou s'il n'en avait pas
     const list = PLAYERS.list.filter((p) => p.id || (kept.length && !keep));
-    if (!known) list.push({ id, name, stage: keep ? kept.includes(stage) ? stage : kept[0] : stage });
+    if (!known) list.push({ id, name, ...(keep && { aides: (PLAYERS.list.find((p) => !p.id) || {}).aides }), stage: keep ? kept.includes(stage) ? stage : kept[0] : stage });
     changePlayers({ current: id, list });
   });
   document.body.append(ov);
@@ -1976,7 +2016,7 @@ function addPlayer() {
 
 function removePlayer() {
   const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Retirer ce prénom"><div class="confirm-card">
-    <h3>Retirer ${esc(player.name)} ?<br><small>Ses étoiles et ses réglages, dans tous les niveaux, seront effacés de cet appareil.</small></h3>
+    <h3>Retirer ${esc(player.name)} ?<br><small>Ses étoiles, ses réglages et son carnet, dans tous les niveaux, seront effacés de cet appareil.</small></h3>
     <div class="row"><button class="btn go cancel" type="button">Garder</button><button class="btn ghost leave" type="button">Oui, effacer</button></div>
   </div></div>`);
   ov.querySelector('.cancel').addEventListener('click', () => ov.remove());
@@ -2023,7 +2063,7 @@ function renderHome() {
     `<button data-v="${v}" class="${S[key] === v ? 'sel' : ''}">${label}</button>`).join('')}</div>`;
   document.getElementById('decor').innerHTML = '';
   app.innerHTML = `<section class="home art-home">
-    <header class="home-nav"><a class="home-brand" href="#">${nauticalIcon('compass')} <span>Les Îles Magiques</span></a><button class="btn ghost home-map" type="button">Ma carte ${nauticalIcon('arrow')}</button></header>
+    <header class="home-nav"><a class="home-brand" href="#">${nauticalIcon('compass')} <span>Les Îles Magiques</span></a><div class="home-links"><button class="btn ghost home-carnet" type="button">${nauticalIcon('book')} Carnet<span> du parent</span></button><button class="btn ghost home-map" type="button">Ma carte ${nauticalIcon('arrow')}</button></div></header>
     <div class="home-hero">
       <div class="hero-copy"><span class="eyebrow">UNE PETITE AVENTURE, CHAQUE JOUR</span>
         <h1 class="title">De grandes<br>découvertes.<br><span>À ton rythme.</span></h1>
@@ -2049,6 +2089,7 @@ function renderHome() {
         </div></div>
       </fieldset>
       <fieldset class="setup-section learning-settings"></fieldset>
+      ${isMaternelle() ? '' : '<fieldset class="setup-section aides-settings"></fieldset>'}
       <fieldset class="setup-section crew-settings"><legend>${nauticalIcon('star')} Ton compagnon d’aventure</legend>
         <div class="prof-pick">${profChoices().map(([id, p]) => `<button class="prof-card ${S.prof === id ? 'sel' : ''}" data-id="${id}"><span class="prof-mini">${profSVG('idle', id)}</span><b>${p.name}</b><small>${p.desc}</small></button>`).join('')}</div>
         <details class="voice-settings"><summary>Choisir la voix du professeur</summary><div class="voice-pick"><select id="voice-name" aria-label="Voix du professeur"></select><button class="seg-btn test-voice" type="button">▶ Écouter</button></div><p class="voice-state" role="status"></p></details>
@@ -2084,6 +2125,8 @@ function renderHome() {
     g.querySelectorAll('button').forEach((x) => x.classList.toggle('sel', x === b));
   })));
   renderPedagogy(app.querySelector('.learning-settings'));
+  if (!isMaternelle()) Aides.render(app.querySelector('.aides-settings'));
+  app.querySelector('.home-carnet').addEventListener('click', () => { SFX.click(); Carnet.render(); });
   renderPlayers();
   renderStages();
   renderAdventures();
@@ -2301,7 +2344,7 @@ async function showStepBanner() {
 function startWorld(w) {
   const run = {
     w,
-    steps: buildSequence(S.mode, S.ped.steps).map((type, i) => ({ type, name: w.steps[i] })),
+    steps: buildSequence(S.mode, Aides.on('court') ? Math.min(3, S.ped.steps) : S.ped.steps).map((type, i) => ({ type, name: w.steps[i] })),
     index: 0, stars: 0, streak: 0, busy: true, zone: ZONES[w.id][0],
   };
   RUN = run;
@@ -2356,11 +2399,7 @@ function startWorld(w) {
   })();
 }
 
-addEventListener('resize', () => {
-  if (!RUN || RUN.busy || !boatEl() || boatEl().classList.contains('sailing')) return;
-  const p = boatHome();
-  placeBoat(p.x, p.b);
-});
+['resize', 'scroll'].forEach((e) => addEventListener(e, dockBoat, { passive: true }));
 
 function updateTrack(move = true) {
   const n = RUN.steps.length;
@@ -2448,9 +2487,15 @@ function enterStep() {
   const ask = async (text) => {
     const mine = ++turn;
     speak(text);
+    const live = () => mine === turn && el.isConnected && !step.solved;
+    if (Aides.on('repete')) {
+      await speechEnd(900);
+      if (!live()) return;
+      speak(text);
+    }
     if (!T.play) return;
     await speechEnd(100);
-    if (mine === turn && el.isConnected && !step.solved) T.play(q);
+    if (live()) T.play(q);
   };
   el.addEventListener('click', () => { turn++; }, true);
   setTimeout(() => { if (el.isConnected && !turn) ask(instr); }, 300);
@@ -2498,6 +2543,7 @@ function enterStep() {
     fail(msg, wrong) {
       if (step.solved) return;
       step.mistakes++;
+      Carnet.wrong(step, q, wrong);
       RUN.streak = 0;
       renderStreak();
       if (T.maternelle) {
@@ -2537,6 +2583,7 @@ function enterStep() {
       RUN.stars += stars;
       if (step.mistakes === 0 && !T.maternelle) RUN.streak++;
       if (T.track) T.track(q, step.mistakes === 0);
+      Carnet.record(step, q);
       renderStreak();
       updateRunStars();
       SFX.good();
@@ -2547,6 +2594,25 @@ function enterStep() {
     },
   };
   T.render(el.querySelector('.room-body'), q, api);
+  Aides.room(el, step.type, T, q, () => {
+    const hi = T.hint(q);
+    hintBtn.classList.remove('hidden');
+    showHint({ html: `<p class="ex-note">${esc(hi.show)}</p>${hi.html || ''}` });
+  });
+  // une explication qui s'ouvre ou une image qui arrive déplace les réponses ; les îles montent aussi pendant 0,6 s
+  new ResizeObserver(dockBoat).observe(el);
+  setTimeout(() => { if (el.isConnected) dockBoat(); }, 900);
+  if (Aides.on('pause') && RUN.steps.length > 2 && RUN.index === Math.floor(RUN.steps.length / 2) && !RUN.paused) offerPause();
+}
+
+function offerPause() {
+  RUN.paused = true; // une seule fois par voyage
+  const ov = h(`<div class="overlay" role="dialog" aria-modal="true" aria-label="Une pause"><div class="confirm-card">
+    <h3>Tu es à la moitié du voyage !<br><small>Tu peux t’étirer, boire un peu d’eau, puis repartir quand tu veux.</small></h3>
+    <div class="row"><button class="btn go" type="button">Je continue ⚓</button></div></div></div>`);
+  ov.querySelector('button').addEventListener('click', () => { SFX.click(); ov.remove(); });
+  document.body.append(ov);
+  ov.querySelector('button').focus();
 }
 
 function showBravo(stars) {
@@ -2668,5 +2734,6 @@ function renderTreasure() {
 
 // ================= Démarrage =================
 installArtwork();
+Aides.paint();
 renderHome();
 loadGameVoice();

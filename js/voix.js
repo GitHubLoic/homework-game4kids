@@ -42,7 +42,7 @@ const GameVoice = (() => {
   // Les nombres en lettres
   const inWords = (text) => text
     .replace(/\d+/g, (n) => (Number(n) < 1000 ? numberWords(Number(n)) : n))
-    .replace(/(^|[^\p{L}])un(?= (unité|dizaine|centaine|étoile|barre|plaque)s?(?!\p{L}))/gu, '$1une');
+    .replace(/(^|[^\p{L}])un(?= (unité|dizaine|centaine|étoile|barre|plaque|heure|barque)s?(?!\p{L}))/gu, '$1une');
   // Le modèle bute sur dix-sept, dix-huit et dix-neuf, et prononce parfois la lettre muette d'un mot suivi d'une pause (« chatte »)
   const SILENT = { chat: 'cha', lit: 'li', rat: 'ra', haricot: 'arico' };
   const forEar = (text) => inWords(text)
@@ -132,10 +132,11 @@ const GameVoice = (() => {
         if (u.cancelled) return;
         const src = x.createBufferSource();
         src.buffer = buffer;
+        src.playbackRate.value = u.pace;
         src.connect(x.destination);
         at = Math.max(at, x.currentTime + 0.03);
         src.start(at, from, length);
-        at += length + item.gap;
+        at += length / u.pace + item.gap * (u.pace < 1 ? 2.2 : 1);
         playing.push(src);
         ends.push(new Promise((ok) => { src.onended = ok; }));
         if (!done++ && u.onstart) {
@@ -168,11 +169,11 @@ const GameVoice = (() => {
   }
 
   // Renvoie null si le jeu ne sait pas dire cette phrase
-  function speak(text, { prof, rate, queued, fallback, name, slow }) {
+  function speak(text, { prof, rate, queued, fallback, name, slow, pace = 1 }) {
     const items = plan(text, { name, slow });
     if (!items || !items.length) return null;
     if (!queued) cancel();
-    const u = { items, prof, rate, fallback, abort: new AbortController(), cancelled: false, onstart: null, onend: null, onerror: null };
+    const u = { items, prof, rate, pace, fallback, abort: new AbortController(), cancelled: false, onstart: null, onend: null, onerror: null };
     queue.push(u);
     // laisse à l'appelant le temps de brancher onstart
     if (queue.length === 1) Promise.resolve().then(() => { if (!u.cancelled) run(u); });

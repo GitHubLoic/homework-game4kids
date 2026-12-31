@@ -43,7 +43,7 @@ button:focus-visible, a:focus-visible, summary:focus-visible { outline: 3px soli
 .home-nav { display: flex; align-items: center; justify-content: space-between; max-width: 1200px; margin: 0 auto; padding: 24px 0; gap: 16px; }
 .home-brand { display: inline-flex; align-items: center; gap: 9px; color: var(--ink); text-decoration: none; font-size: 22px; font-weight: 700; }
 .home-brand > .ui-icon { width: 36px; height: 36px; }
-.home-map { font-size: 16px; padding: 9px 18px; min-height: 43px; border-radius: 20px; }
+.home-map, .home-carnet { font-size: 16px; padding: 9px 18px; min-height: 43px; border-radius: 20px; }
 .home-hero { display: grid; grid-template-columns: 1fr 1.05fr; align-items: center; max-width: 1200px; margin: 24px auto 70px; gap: 20px; }
 .hero-copy { position: relative; z-index: 1; }
 .art-home .title { margin: 12px 0 22px; font-size: clamp(42px, 5vw, 70px); line-height: 1.02; color: var(--ink); letter-spacing: -.035em; text-shadow: none; }
