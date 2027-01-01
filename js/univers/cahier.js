@@ -334,6 +334,9 @@ UNIVERS.cahier.ecrans = (() => {
   const REGLE = {
     fois: (q, T) => (q.hole ? [T.hint(q).say] : [T.hint(q).say, `Compte de ${q.b} en ${q.b} : ${countBy(q.a, q.b).join(', ')}.`]),
     texte: (q) => [RELIRE, q.text[q.proof]], probleme: (q) => [IMAGINER, q.p.why], natureMot: ({ items: [g] }) => GameVoice.sentences(wordNature(g.words, g.target)) };
+  const COMPARER = /l[ea] plus (?!\?)/i;
+  // un exemple se lit : on enlève ce qui demande de toucher une étiquette
+  const enonce = (t) => t.replace(/, puis choisis[^.!?]*[.!?]/i, '.').replace(/(^|[.!?])\s*choisis[^.!?]*[.!?]/i, '$1').trim();
   function exemple(type) {
     const T = ROOM_TYPES[type];
     let q = T.make(S.level);
@@ -352,6 +355,9 @@ UNIVERS.cahier.ecrans = (() => {
       dire = type === 'phrase' ? LIRE_PHRASE : T.explain(q, autre).say;
       const trou = figure.querySelector('.qmark, .blank');
       if (trou) { trou.textContent = q.fmt ? q.fmt(bonne) : bonne; trou.className = 'ans'; }
+      // plusieurs étiquettes dont une verte ressembleraient à un exercice déjà coché : on ne montre que la réponse,
+      // sauf quand il faut voir les autres pour comprendre (l'intrus, le ruban le plus long…)
+      if (figure.children.length > 1 && !COMPARER.test(consigne)) figure.classList.add('seule');
     }
     if (aide.html) figure.append(h(`<div class="hint-box cahier-aide">${aide.html}</div>`));
     const phrases = REGLE[type] ? REGLE[type](q, T) : [...new Set([...nettoyer(aide.say || aide.show), ...nettoyer(dire)])];
@@ -365,7 +371,7 @@ UNIVERS.cahier.ecrans = (() => {
     seance.regle = x;
     x.figure.inert = true; // on regarde seulement : rien à toucher, rien à réussir
     const petit = isMaternelle();
-    const el = h(`<div class="room cahier-regle"><p class="cahier-consigne"><b>Exemple</b>${petit ? '' : ` ${affiche(x.consigne)}`}</p><div class="room-body"></div>
+    const el = h(`<div class="room cahier-regle"><p class="cahier-consigne"><b>Un exemple déjà fait</b>${petit ? '' : ` Tu n’as rien à toucher. ${affiche(enonce(x.consigne))}`}</p><div class="room-body"></div>
       ${petit ? '' : `<div class="cahier-retenir"><b>La règle</b>${x.phrases.map((t) => `<p>${affiche(t)}</p>`).join('')}</div>`}
       <div class="cahier-boutons"><button class="btn ghost ecouter" type="button">${nauticalIcon('sound')} Écouter</button><button class="btn ghost autre" type="button">Un autre exemple</button></div>
       <div class="cahier-suite"><button class="btn go big" type="button">${TEMPS[2][0]} ${nauticalIcon('arrow')}</button></div></div>`);

@@ -58,6 +58,13 @@ ouvrir(async (open) => {
     assert.equal(await titre(page), TITRES[1]);
     assert.equal(await page.locator('.cahier-figure').evaluate((x) => x.inert), true);
     if (stage !== 'maternelle') assert.equal(await page.locator('.island.exemple').count(), 1);
+    // un exemple ne ressemble pas à un exercice déjà coché : la réponse seule, sans coche, et rien à choisir
+    assert.match(await page.locator('.cahier-consigne').textContent(), /^Un exemple déjà fait/);
+    assert.doesNotMatch(await page.locator('.cahier-consigne').textContent(), /choisis/i);
+    if (stage !== 'maternelle') {
+      assert.equal(await page.locator('.cahier-figure .island:visible').count(), 1);
+      assert.match(await page.locator('.island.exemple').evaluate((x) => getComputedStyle(x, '::before').content), /La réponse/);
+    }
     await page.locator('.cahier-suite .btn').click();
 
     // 3. Je m'entraîne : une erreur, puis « Refaire » : rien n'est compté

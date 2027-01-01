@@ -106,11 +106,12 @@
 [data-univers="cahier"] .marine-voyage .isle-sign { height: 100%; }
 [data-univers="cahier"] .marine-voyage :is(.isle-post, .isle-land) { display: none; }
 [data-univers="cahier"] .marine-voyage .isle-card { width: 100%; height: 100%; min-height: 84px; padding: 10px 6px; background: #fffefa; border: 2px solid #7f97ab; border-radius: 10px; box-shadow: none; transition: none; color: var(--encre); }
-[data-univers="cahier"] .marine-voyage .island:hover .isle-card { transform: none; background: #eaf1f7; }
+/* la souris reste souvent posée là où apparaît l'étiquette suivante : un fond coloré la ferait croire choisie */
+[data-univers="cahier"] .marine-voyage .island:hover .isle-card { transform: none; border-color: var(--encre); }
 [data-univers="cahier"] .marine-voyage .island.rocky .isle-card { background: #f0f1f2; border: 2px dashed #a3abb3; color: #66727d; box-shadow: none; }
 [data-univers="cahier"] .marine-voyage .island.rocky::after { display: none; }
-[data-univers="cahier"] .marine-voyage .island:is(.won, .exemple, .chosen-ok) .isle-card { background: #e8f3ec; border: 3px solid var(--fait); box-shadow: none; }
-[data-univers="cahier"] .marine-voyage .island:is(.won, .exemple)::before { content: '✓'; z-index: 3; position: absolute; top: -12px; left: auto; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; font-size: 20px; color: #fff; background: var(--fait); border: 2px solid #fffefa; border-radius: 50%; animation: none; transform: none; }
+[data-univers="cahier"] .marine-voyage .island:is(.won, .chosen-ok) .isle-card { background: #e8f3ec; border: 3px solid var(--fait); box-shadow: none; }
+[data-univers="cahier"] .marine-voyage .island.won::before { content: '✓'; z-index: 3; position: absolute; top: -12px; left: auto; right: -8px; display: grid; place-items: center; width: 32px; height: 32px; font-size: 20px; color: #fff; background: var(--fait); border: 2px solid #fffefa; border-radius: 50%; animation: none; transform: none; }
 [data-univers="cahier"] .marine-voyage .islands.resolved .island:not(.chosen) { opacity: .55; filter: none; }
 
 /* --- Maternelle : de grandes étiquettes, très peu de mots --- */
@@ -137,6 +138,14 @@
 [data-univers="cahier"] .cahier-bilan .islands.islands { display: flex; justify-content: center; }
 [data-univers="cahier"] .cahier-bilan .island.island { width: min(260px, 100%); }
 [data-univers="cahier"] .marine-voyage .little-count { display: flex; flex-wrap: wrap; justify-content: center; max-width: 240px; margin: 0 auto; gap: 8px 14px; }
+
+/* --- L'exemple : une réponse écrite, sans coche ni cadre à toucher --- */
+[data-univers="cahier"] .cahier-figure .island .isle-card { border: 1px solid var(--ligne); background: none; }
+[data-univers="cahier"] .cahier-figure .island.exemple::before { content: 'La réponse'; position: static; display: block; width: auto; height: auto; margin: 0 0 4px; color: var(--fait); background: none; border: 0; font: 700 18px var(--font-ui); text-align: center; animation: none; transform: none; }
+[data-univers="cahier"] .cahier-figure .island.exemple .isle-card { min-height: 64px; border: 0; border-bottom: 4px solid var(--fait); border-radius: 0; }
+[data-univers="cahier"] .cahier-figure.seule .island:not(.exemple) { display: none; }
+[data-univers="cahier"] .cahier-figure.seule .islands { grid-template-columns: minmax(0, 300px) !important; justify-content: center; }
+[data-univers="cahier"] .cahier-figure:not(.seule) .islands { align-items: end; }
 
 /* --- Après la réponse, l'exemple et la fin --- */
 [data-univers="cahier"] .cahier-suite { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px 24px; width: 100%; padding-top: 14px; border-top: 2px solid var(--ligne); scroll-margin-bottom: 20px; }
@@ -168,3 +177,4 @@
   [data-univers="cahier"] .marine-voyage .little-choice { flex: 1 1 90px; width: auto; max-width: 150px; height: 116px; }
   [data-univers="cahier"] .marine-voyage .little-face { font-size: 60px; }
 }
+[data-univers="cahier"] .marine-voyage mark:is(.w-c, .w-r) { color: var(--encre); }
