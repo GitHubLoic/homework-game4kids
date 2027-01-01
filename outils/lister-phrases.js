@@ -141,8 +141,16 @@ function lister() {
   // Maternelle
   const { petiteLettre: L, petitCompte: N, petiteCollection: C } = ROOM_TYPES;
   all(L.instruction(), N.instruction(), 'Comptons ensemble.', U.modele,
-    'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide.', 'Bravo, tu as trouvé la lettre qui ne se prononce pas ! Bravo ! Oui !');
-  mid('Écoute le début du mot', 'Tu as trouvé la première lettre du mot');
+    'Cette lettre ne se prononce pas. Regarde la lettre dans l’aide. On ne l’entend pas.', 'Bravo ! Oui !');
+  mid('Écoute le début du mot');
+  // « Oui, c'est le G de grenouille ! », « Non, grenouille ne commence pas » + « par un R. » : le nom des lettres est écrit comme il se dit
+  const NOMS = { A: 'a', B: 'bé', C: 'cé', D: 'dé', E: 'eu', F: 'effe', G: 'gé', H: 'ache', I: 'i', J: 'ji', K: 'ka', L: 'elle', M: 'aime', N: 'haine', O: 'o', P: 'pé', Q: 'cu', R: 'ère', S: 'esse', T: 'té', U: 'u', V: 'vé', W: 'double vé', X: 'ixe', Y: 'i grec', Z: 'zède' };
+  const lettre = (text, end, l) => list.set(GameVoice.key(text, end), text.replace(/’/g, '\'').replace(new RegExp(`(le|un) ${l}(?= |$)`), `$1 ${NOMS[l]}`) + end);
+  ALPHABET.forEach((l) => {
+    lettre(GameVoice.sentences(letterYes(l))[0].replace(/ !$/, ''), '.', l);
+    mid(`Non, ${LETTER_CLUES[l][0]} ne commence pas`);
+    lettre(`par un ${l}`, '.', l);
+  });
   Object.values(LETTER_CLUES).forEach(([w]) => { fin(w); put(`${w}.`, '~'); put(`${w}.`, '^'); }); // « ~ » lentement, « ^ » le début du mot
   upTo(0, 10).forEach((n) => { const x = U.objets(n); fin(x); all(U.prepare(n), `Il y a ${x} en tout. Il faut ${x}. Ajoute encore ${x}. Retire ${x}.`); });
   Object.values(PROFS).forEach((p) => all(`Je suis ${p.intro}.`));
@@ -183,7 +191,7 @@ function verifier() {
           alphabet: () => (q.target ? q.target.slice(1).map((w, pos) => ({ w, pos })) : q.options.filter((o) => o !== q.ans)),
           fraction: () => (q.mode === 'colorier' ? [Number(q.ans.split('/')[1])] : q.options.filter((o) => o !== q.ans)),
           jumelles: () => (q.letter ? ['x'] : q.options.filter((o) => o !== q.ans)),
-          petiteLettre: () => { said(`Bravo ! Tu as trouvé la première lettre du mot ${LETTER_CLUES[q.answer][0]}.`, type); return []; },
+          petiteLettre: () => { said(letterYes(q.answer), type); q.options.filter((o) => o !== q.answer).forEach((o) => said(`${letterNo(q.answer, o)} Regarde la lettre dans l’aide.`, type)); return []; },
           petitCompte: () => { said(`${q.n}. Il y a ${U.objets(q.n)} en tout.`, type); return []; },
           petiteCollection: () => { const x = U.objets(rand(0, 10)); said(`${x}. Ajoute encore ${x}. Retire ${x}.`, type); return []; }, petitePaire: () => [],
         }[type] || (() => q.options.filter((o) => o !== q.answer && o !== q.n && o !== q.ans && o !== q.word));

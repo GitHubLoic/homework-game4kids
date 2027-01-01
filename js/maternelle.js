@@ -18,6 +18,14 @@ const LETTER_CLUES = {
   Y: ['yoyo', '1fa80'], Z: ['zèbre', '1f993'],
 };
 
+// Après chaque réponse, l'enfant entend le nom de la lettre avec le mot : c'est ce lien qu'il apprend ici.
+// Une seule coupure entre les deux morceaux enregistrés : outils/lister-phrases.js donne les mêmes.
+const letterYes = (letter) => {
+  const [word] = LETTER_CLUES[letter];
+  return `Oui, c’est le ${letter} ${/^[aeiouî]/.test(word) ? 'd’' : 'de '}${word} !${letter === 'H' ? ' On ne l’entend pas.' : ''}`;
+};
+const letterNo = (letter, wrong) => `Non, ${LETTER_CLUES[letter][0]} ne commence pas par un ${wrong}.`;
+
 // Les points des dés : une quantité que l'enfant reconnaît sans compter (deux dés à partir de 7)
 function diceHTML(n) {
   const dots = {
@@ -61,7 +69,7 @@ function littleChoices(label, options, answer, api, { onRight, onWrong }) {
           api.success();
           return;
         }
-        api.fail(onWrong);
+        api.fail(onWrong && onWrong(value));
         buttons.forEach((x) => x.classList.toggle('little-help', x.dataset.value === String(answer)));
         await pauseTrajet(350);
         if (stillHere(run)) await sailHome();
@@ -112,8 +120,8 @@ const letterRoom = (lowercase) => ({
     clue.querySelector('.hear-start').addEventListener('click', () => listen(false));
     const options = q.options.map((l) => ({ value: l, face: lowercase ? l.toLowerCase() : l, name: `Lettre ${l}` }));
     body.append(clue, littleChoices('Choisis la première lettre', options, q.answer, api, {
-      onRight: q.answer === 'H' ? 'Bravo, tu as trouvé la lettre qui ne se prononce pas !' : `Bravo ! Tu as trouvé la première lettre du mot ${word}.`,
-      onWrong: undefined,
+      onRight: letterYes(q.answer),
+      onWrong: (wrong) => `${letterNo(q.answer, wrong)} Regarde la lettre dans l’aide.`,
     }));
   },
 });

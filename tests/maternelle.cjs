@@ -136,6 +136,32 @@ require('./navigateur.cjs')(async (open) => {
     await room(page, 'petiteLettre', { answer: 'M', options: ['M', 'S'] });
     await page.waitForFunction(() => heard.includes('M'), null, { timeout: 15000 });
     assert.match((await page.evaluate(() => heard))[0], /^Écoute le début/);
+
+    // après une réponse, la lettre est redite avec le mot : d'abord celle qui ne va pas, puis la bonne
+    await room(page, 'petitePaire', { answer: 'G', options: ['R', 'G'] });
+    await page.evaluate(() => { heard.length = 0; });
+    await page.locator('.little-choice[data-value="R"]').click();
+    await page.waitForFunction(() => heard.length > 0);
+    assert.equal(await page.evaluate(() => heard[0]), 'Non, grenouille ne commence pas par un R. Regarde la lettre dans l’aide.');
+    assert.match(await page.locator('.bubble-text').innerText(), /grenouille ne commence pas par un R/);
+    await page.waitForFunction(() => !document.querySelector('.little-choices').hasAttribute('aria-busy'));
+    await page.evaluate(() => { heard.length = 0; });
+    await page.locator('.little-help').click();
+    await page.waitForFunction(() => heard.length > 0);
+    assert.equal(await page.evaluate(() => heard[0]), 'Oui, c’est le G de grenouille !');
+    assert.deepEqual(await page.evaluate(() => ['A', 'H', 'I'].map(letterYes)), ['Oui, c’est le A d’abeille !', 'Oui, c’est le H de hibou ! On ne l’entend pas.', 'Oui, c’est le I d’île !']);
+    // toutes ces phrases sont dites par les quatre professeurs, jamais par la voix de l'appareil
+    assert.deepEqual(await page.evaluate(async () => {
+      const keys = new Set();
+      const out = [];
+      ALPHABET.forEach((l) => [letterYes(l), ...ALPHABET.filter((w) => w !== l).map((w) => letterNo(l, w))].forEach((t) => {
+        const clips = GameVoice.plan(t);
+        if (clips && clips.every((c) => c.k)) clips.forEach((c) => keys.add(c.k)); else out.push(t);
+      }));
+      const files = Object.keys(PROFS).flatMap((p) => [...keys].map((k) => `${p}/${GameVoice.file(k)}`));
+      await Promise.all(files.map(async (f) => { if (!(await fetch(`assets/voix/${f}`)).ok) out.push(f); }));
+      return out;
+    }), []);
   };
 
   // Chaque activité de CP et CE1 s'affiche encore, avec l'indice caché au départ
