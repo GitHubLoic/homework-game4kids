@@ -34,12 +34,14 @@
 [data-univers="dinos"] .opt-row { grid-template-columns: 62px minmax(0, 1fr); }
 
 /* ---------- Carte ---------- */
-/* le haut de la jungle, puis une prairie : la carte d'un téléphone est bien plus haute que l'image */
-[data-univers="dinos"] .illustrated-map { background: radial-gradient(ellipse 130px 40px, #ffffff2e 98%, transparent) 0 0 / 420px 260px, radial-gradient(ellipse 90px 28px, #3f8f2a2e 98%, transparent) 180px 130px / 420px 260px, #9bdc4c; }
-[data-univers="dinos"] .illustrated-map::before { height: min(150vw, 1000px); background: url('../../assets/dinosaurs/jungle.webp') center top / cover no-repeat; mask-image: linear-gradient(#000 70%, transparent); }
+/* la vallée, puis de l'herbe qui se répète : la carte d'un téléphone est bien plus haute que l'image */
+[data-univers="dinos"] .illustrated-map { background: #93d53c url('../../assets/dinosaurs/prairie.webp') center top / 520px auto repeat; }
+[data-univers="dinos"] .illustrated-map::before { height: max(66.7vw, 900px); background: url('../../assets/dinosaurs/carte.webp') center top / cover no-repeat; mask-image: linear-gradient(#000 78%, transparent); }
 [data-univers="dinos"] .chart-route { stroke: #fff6cf; stroke-width: 7; stroke-dasharray: 3 16; filter: drop-shadow(0 2px 1px #7a5a20); }
 [data-univers="dinos"] .chart-boat .dino-svg { filter: none; }
-[data-univers="dinos"] .island-art { filter: drop-shadow(0 8px 5px #1f4a1a33); }
+[data-univers="dinos"] .island-art { filter: drop-shadow(0 8px 5px #1f4a1a55); }
+/* fermée, une région pâlit sans devenir transparente : les montagnes se voyaient au travers */
+[data-univers="dinos"] .map .world-card.locked .island-art { opacity: 1; filter: saturate(.6) brightness(1.08) drop-shadow(0 8px 5px #1f4a1a55); }
 [data-univers="dinos"] .map .hello { text-shadow: 0 2px 3px #0b4a6e; }
 [data-univers="dinos"] .map .icon-btn { background: linear-gradient(#8fd34a, #3c8a2a); box-shadow: inset 0 0 0 3px #f0ffd8, 0 4px 0 #23521c; }
 [data-univers="dinos"] .map .star-count { box-shadow: inset 0 2px 0 #fff, 0 4px 0 #5a7a2a; }
@@ -47,15 +49,17 @@
 
 /* ---------- Décor d'une étape ---------- */
 [data-univers="dinos"] .illustrated-zone { background: #8fd84a; }
-[data-univers="dinos"] .scene-ocean { background: url('../../assets/dinosaurs/jungle.webp') center 30% / cover no-repeat; }
+[data-univers="dinos"] .scene-ocean { background: center / cover no-repeat; filter: none; }
+[data-univers="dinos"] .world-tropical .scene-ocean { background-image: url('../../assets/dinosaurs/fond-tropical.webp'); filter: none; }
+[data-univers="dinos"] .world-pirates .scene-ocean { background-image: url('../../assets/dinosaurs/fond-pirates.webp'); filter: none; }
+[data-univers="dinos"] .world-ice .scene-ocean { background-image: url('../../assets/dinosaurs/fond-ice.webp'); filter: none; }
+[data-univers="dinos"] .world-candy .scene-ocean { background-image: url('../../assets/dinosaurs/fond-candy.webp'); filter: none; }
+[data-univers="dinos"] .world-stars .scene-ocean { background-image: url('../../assets/dinosaurs/fond-stars.webp'); filter: none; }
 [data-univers="dinos"] .scene-water-motion { display: none; }
-[data-univers="dinos"] .illustrated-zone .scene-light { background: linear-gradient(var(--sky1), var(--sky2) 35%, var(--sea1) 60%, var(--sea2)); opacity: .42; }
-[data-univers="dinos"] .world-tropical .scene-ocean { filter: none; }
-[data-univers="dinos"] .world-pirates .scene-ocean { filter: sepia(.35) saturate(1.2); }
-[data-univers="dinos"] .world-ice .scene-ocean { filter: hue-rotate(18deg) saturate(.85) brightness(.88); }
-[data-univers="dinos"] .world-candy .scene-ocean { filter: sepia(.7) saturate(1.3); }
-[data-univers="dinos"] .world-stars .scene-ocean { filter: brightness(.42) hue-rotate(35deg) saturate(.8); }
-[data-univers="dinos"] .world-stars .scene-light { opacity: .45; }
+/* juste assez de couleur pour que chaque étape ait sa lumière, sans délaver le dessin */
+[data-univers="dinos"] .illustrated-zone .scene-light { background: linear-gradient(var(--sky1), transparent 45%, var(--sea2)); opacity: .2; }
+/* chaque région a son propre décor : sa miniature posée dessus ferait double emploi */
+[data-univers="dinos"] .scenic-island { display: none; }
 
 /* ---------- Les réponses : un panneau posé sur un repas ---------- */
 [data-univers="dinos"] .answer-island-art, [data-univers="dinos"] .isle-land::after { display: none; }

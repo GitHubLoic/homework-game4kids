@@ -14,7 +14,7 @@ function dinoHTML({ body }, cls = '') {
   return `<span class="boat-svg dino-svg ${cls}" aria-hidden="true"><img src="assets/dinosaurs/dino.webp" alt="" width="640" height="640" draggable="false" style="filter:hue-rotate(${DINO_HUES[body] || 0}deg)"></span>`;
 }
 
-// Un décor : le ciel [haut, bas], le sol [au loin, devant]. Ces couleurs teintent la jungle à chaque étape.
+// Un décor : le ciel [haut, bas], le sol [au loin, devant]. Ces couleurs teintent le décor de la région à chaque étape.
 const dinoZone = (sky1, sky2, ground1, ground2, land = 'grass') => ({ sky: [sky1, sky2], sea: [ground1, ground2], land });
 
 UNIVERS.dinos = {
@@ -175,7 +175,7 @@ UNIVERS.dinos = {
   accueil: {
     sousTitre: 'Un petit dino, cinq régions et plein de trésors.<br>Apprendre devient une aventure !',
     atelier: 'LE NID DE DÉPART', atelierTexte: 'Choisis la couleur de ton dino et ton compagnon d’aventure.',
-    enfant: 'Qui part à l’aventure ?', personnage: 'Ton dino', depart: 'Partir à l’aventure !', heros: 'pirates',
+    enfant: 'Qui part à l’aventure ?', personnage: 'Ton dino', depart: 'Partir à l’aventure !', heros: 'tropical',
     lettres: 'La vallée des lettres', nombres: 'Les œufs à compter', nombresTexte: 'Je compte les œufs',
     reponses: 'Un bouton lit les réponses à voix haute', deuxReponses: 'Dans les exercices avec des repas', phrase: 'Le petit dino marche dans la forêt.',
     collection: 'Je mets 4 œufs dans le nid',

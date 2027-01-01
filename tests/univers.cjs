@@ -90,6 +90,23 @@ assert.deepEqual(left, []);
       localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ ...PLAYERS, list: PLAYERS.list.map((p) => ({ ...p, univers: 'dinos' })) }));
     }).then(() => page.reload()).then(() => page.evaluate(() => [...PROBLEMS.flatMap((p) => [p.text(8, 3, 2), p.why]), ...Object.values(CONJ_VERBS)]));
     assert.deepEqual(dinos.filter((t) => SEA.test(t) || /barque|marin|pirate|(?<!\p{L})mer(?!\p{L})/iu.test(t)), []);
+    // chaque région des dinos a son dessin et son décor à elle ; une image absente ne se verrait qu'en jouant
+    const art = await page.evaluate(async () => {
+      renderMap();
+      const url = (el, pseudo) => getComputedStyle(el, pseudo).backgroundImage.match(/url\("(.+?)"\)/)[1];
+      const map = app.querySelector('.illustrated-map');
+      const files = [...Object.values(U.coffre), ...U.mondes.map((w) => U.image(w.id)), url(map), url(map, '::before')];
+      const scenes = U.mondes.map((w) => {
+        const box = document.body.appendChild(h(`<div class="world-${w.id}"><div class="scene-ocean"></div></div>`));
+        const scene = url(box.firstChild);
+        box.remove();
+        return scene;
+      });
+      const broken = [];
+      await Promise.all([...files, ...scenes].map((src) => { const i = new Image(); i.src = src; return i.decode().catch(() => broken.push(src)); }));
+      return { broken, scenes: new Set(scenes).size, seeThrough: [...app.querySelectorAll('.world-card.locked .island-art')].filter((i) => getComputedStyle(i).opacity !== '1').length };
+    });
+    assert.deepEqual(art, { broken: [], scenes: 5, seeThrough: 0 });
     // un univers retiré du jeu ramène aux îles
     await page.evaluate(() => localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ ...PLAYERS, list: PLAYERS.list.map((p) => ({ ...p, univers: 'constructor' })) })));
     await page.reload();
