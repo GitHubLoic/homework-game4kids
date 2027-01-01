@@ -339,9 +339,9 @@ UNIVERS.cahier.ecrans = (() => {
   const enonce = (t) => t.replace(/, puis choisis[^.!?]*[.!?]/i, '.').replace(/(^|[.!?])\s*choisis[^.!?]*[.!?]/i, '$1').trim();
   function exemple(type) {
     const T = ROOM_TYPES[type];
-    let q = T.make(S.level);
+    // l'exemple compte parmi les questions déjà vues : l'entraînement ne redemande pas ce qui vient d'être montré
     // certaines activités ont aussi une forme sans étiquettes, qu'un exemple immobile montrerait mal
-    for (let i = 0; i < 40 && !MONTRER[type] && (q.place || !(q.options || q.distractors)); i++) q = T.make(S.level);
+    const q = newQuestion(type, (x) => MONTRER[type] || (!x.place && !!(x.options || x.distractors)));
     const consigne = T.instruction(type === 'ecouteMot' ? Object.assign(q, { listen: false }) : q);
     if (T.maternelle) { const [figure, dire] = MONTRER[type](q, T); return { figure, consigne, phrases: GameVoice.sentences(dire), dire }; }
     const aide = T.hint(q);

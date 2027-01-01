@@ -2469,11 +2469,33 @@ function confirmQuit() {
   document.body.append(ov);
 }
 
+// Le hasard seul repose vite la même question. On écarte celles des dernières fois ; s'il n'y en a pas assez de
+// différentes, c'est la plus ancienne qui revient. Au-delà, elle peut revenir : un mot manqué doit être revu.
+const ASKED = {};
+const ASKED_BACK = 8;
+function newQuestion(type, fits = () => true) {
+  const asked = ASKED[type] || (ASKED[type] = { turn: 0, last: new Map() });
+  // ce que l'enfant reconnaît : le mot, chaque phrase d'une série, sinon tout l'énoncé sans ses réponses proposées
+  const parts = (q) => (q.word ? [q.word] : q.items ? q.items.map((x) => JSON.stringify(x.words || x.pieces || x))
+    : [JSON.stringify(q, (k, v) => (['options', 'distractors', 'grid'].includes(k) ? undefined : v))]);
+  let best; let bestTurn = Infinity;
+  for (let i = 0; i < 80 && bestTurn > 0; i++) {
+    const q = ROOM_TYPES[type].make(S.level);
+    if (!fits(q)) { best = best || q; continue; }
+    const last = Math.max(0, ...parts(q).map((p) => asked.last.get(p) || 0));
+    const turn = last > asked.turn - ASKED_BACK ? last : 0;
+    if (turn < bestTurn) { best = q; bestTurn = turn; }
+  }
+  asked.turn++;
+  parts(best).forEach((p) => asked.last.set(p, asked.turn));
+  return best;
+}
+
 function enterStep() {
   const { w } = RUN;
   const step = RUN.steps[RUN.index];
   const T = ROOM_TYPES[step.type];
-  const q = T.make(S.level);
+  const q = newQuestion(step.type);
   boatEl().classList.remove('answer-voyage');
   step.mistakes = 0;
   step.solved = false;

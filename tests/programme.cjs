@@ -188,5 +188,20 @@ require('./navigateur.cjs')(async (open) => {
     assert.deepEqual(await page.evaluate(() => PROBLEMS.filter((p) => '+−'.includes(p.op)).map((p) => { const q = { p, a: 12, b: 5, ans: p.op === '+' ? 17 : 7 }; return h(barsHTML(q)).innerText.includes(String(q.ans)); }).filter(Boolean)), []);
   };
 
-  await Promise.all([choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), shown, natures].map((f) => f()));
+  // cinq questions de suite sont différentes, même pour un mot souvent manqué, qui doit quand même revenir ensuite
+  const fresh = (stage, level) => async () => {
+    const page = await open();
+    await page.evaluate(([st, l]) => { localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ current: '', list: [{ id: '', name: '', stage: st }] })); localStorage.setItem(`ilesMagiques.v1.${st}`, JSON.stringify({ level: l, wordStats: { ne: { ok: 0, ko: 9 } } })); }, [stage, level]);
+    await page.reload();
+    assert.deepEqual(await page.evaluate(() => {
+      const out = [];
+      const same = (q) => (q.word ? q.word : JSON.stringify(q.items ? q.items.map((x) => x.words || x.pieces) : q, (k, v) => (['options', 'distractors', 'grid'].includes(k) ? undefined : v)));
+      const types = Object.keys({ ...activities().lecture, ...activities().maths });
+      types.forEach((t) => { const all = Array.from({ length: 30 }, () => same(newQuestion(t))); if (all.some((x, i) => all.slice(Math.max(0, i - 4), i).includes(x))) out.push(t); });
+      if (types.includes('phraseTrou') && Array.from({ length: 40 }, () => newQuestion('phraseTrou').word).filter((w) => w === 'ne').length < 2) out.push('un mot manqué ne revient plus');
+      return out;
+    }), [], level);
+  };
+
+  await Promise.all([fresh('cp', 'CP'), fresh('ce1', 'CE1'), fresh('maternelle', 'MS'), choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), shown, natures].map((f) => f()));
 });
