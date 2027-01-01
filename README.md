@@ -55,6 +55,7 @@ Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe
 - `css/adventure.css` : accueil, atelier, carnet d'exercices, aides et récompenses.
 - `css/marine.css` : carte illustrée et parcours mobile.
 - `assets/marine` : illustrations du jeu.
+- `favicon.ico`, `apple-touch-icon.png` : l'icône de l'onglet et celle de l'écran d'accueil, communes à tous les univers.
 - `assets/pictures` : pictogrammes Twemoji (CC BY 4.0, attribution et licence incluses).
 - `assets/fonts` : Andika et Fredoka (SIL Open Font License, licences incluses).
 

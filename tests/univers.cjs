@@ -107,6 +107,13 @@ assert.deepEqual(left, []);
       return { broken, scenes: new Set(scenes).size, seeThrough: [...app.querySelectorAll('.world-card.locked .island-art')].filter((i) => getComputedStyle(i).opacity !== '1').length };
     });
     assert.deepEqual(art, { broken: [], scenes: 5, seeThrough: 0 });
+    // l'onglet et l'écran d'accueil du téléphone ont leur icône ; le jeu est en ligne dans un sous-dossier, l'adresse reste donc relative
+    assert.deepEqual(await page.evaluate(() => Promise.all(['icon', 'apple-touch-icon'].map(async (rel) => {
+      const link = document.querySelector(`link[rel="${rel}"]`);
+      const image = new Image();
+      image.src = link.href;
+      return !link.getAttribute('href').startsWith('/') && image.decode().then(() => true, () => false);
+    }))), [true, true]);
     // un univers retiré du jeu ramène aux îles
     await page.evaluate(() => localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ ...PLAYERS, list: PLAYERS.list.map((p) => ({ ...p, univers: 'constructor' })) })));
     await page.reload();
