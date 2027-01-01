@@ -69,9 +69,27 @@ assert.deepEqual(left, []);
           return texts.map((t) => (t.match(sea) || [])[0] && t.slice(0, 200)).filter(Boolean);
         }, SEA.source);
         assert.deepEqual(seen, [], id);
+        // ni ancre ni bouée dessinée dans un exercice
+        assert.deepEqual(await page.evaluate(async () => {
+          S.sound = S.voice = false; startWorld(U.mondes[0]); while (RUN.busy) await sleep(50);
+          return Object.keys(ROOM_TYPES).filter((t) => { RUN.index = 0; RUN.steps[0].type = t; enterStep(); return /[⚓🛟]/u.test(document.getElementById('stage').innerHTML); });
+        }), [], id);
+        // les textes que « innerText » ne voit pas : réglages repliés, titre dessiné en CSS, repère de la droite graduée
+        const hidden = await page.evaluate(() => {
+          const box = document.body.appendChild(h('<div class="marine-voyage"><div class="vault-box"></div></div>'));
+          const title = getComputedStyle(box.firstChild, '::before').content;
+          box.remove();
+          return [title, lineHTML({ start: 0, step: 1, i: 3 }), ...Object.values(activities()).flatMap((l) => Object.values(l).flat())];
+        });
+        assert.deepEqual(hidden.filter((t) => SEA.test(t) || t.includes('🛟')), [], id);
         assert.equal(await page.evaluate(() => { const [k, , , v] = U.personnage.reglages[0]; const x = Array.isArray(v[1]) ? v[1][0] : v[1]; setLook(k, x); return lookOf(S)[k] === x && S.boat.hull; }), '#3a86ff');
       }
     }
+    // chez les dinos, les problèmes et la conjugaison ne parlent pas non plus de la mer
+    const dinos = await page.evaluate(() => {
+      localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ ...PLAYERS, list: PLAYERS.list.map((p) => ({ ...p, univers: 'dinos' })) }));
+    }).then(() => page.reload()).then(() => page.evaluate(() => [...PROBLEMS.flatMap((p) => [p.text(8, 3, 2), p.why]), ...Object.values(CONJ_VERBS)]));
+    assert.deepEqual(dinos.filter((t) => SEA.test(t) || /barque|marin|pirate|(?<!\p{L})mer(?!\p{L})/iu.test(t)), []);
     // un univers retiré du jeu ramène aux îles
     await page.evaluate(() => localStorage.setItem('ilesMagiques.joueurs', JSON.stringify({ ...PLAYERS, list: PLAYERS.list.map((p) => ({ ...p, univers: 'constructor' })) })));
     await page.reload();

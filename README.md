@@ -20,6 +20,8 @@ Pas de note, de chronomètre ni de mot qui sanctionne, à l'écran comme à la v
 
 Les exercices ne parlent d'aucun décor : les mots, les dessins et les régions viennent de l'univers choisi, décrit dans `js/univers/<id>.js`. Le choix suit l'enfant dans tous ses niveaux ; ses étoiles et ses mondes ouverts sont les mêmes partout. Pour en ajouter un, suivre le mode d'emploi en tête de `js/univers/iles.js`, puis relancer `outils/lister-phrases.js` : il donne aussi les phrases propres au nouvel univers, à enregistrer.
 
+« Le Monde des Dinos » (`js/univers/dinos.js`) reprend le thème dinosaures de myfirsthomework : cinq régions, un dino à la couleur réglable qui marche jusqu'au bon repas, des œufs à compter.
+
 « Cahier de classe » (`js/univers/cahier.js`) remplace la carte et le voyage par une séance calme en quatre temps : je me rappelle, je regarde, je m'entraîne, ce que j'ai appris. Elle remplit le même carnet, sans donner ni retirer d'étoiles. Il utilise des clés facultatives : `calme` (ni trajet, ni attente, ni confettis), `ecrans` (ses propres pages) et `phrases` (ce qu'il fait dire en plus).
 
 ## Les aides
@@ -34,7 +36,7 @@ Depuis le carnet, « Observer » propose de courts jeux sans correction pour voi
 
 ## Section maternelle
 
-Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe ». Les activités viennent de [myfirsthomework-game4kids](https://github.com/GitHubLoic/myfirsthomework-game4kids) (sans son thème dinosaures) : trouver la première lettre d'un mot entendu, compter des coquillages, construire une collection. Les consignes sont dites à voix haute, l'aide est toujours visible, et chaque escale réussie donne trois étoiles, même après des erreurs.
+Choisir « Maternelle », puis la moyenne ou la grande section dans « Ta classe ». Les activités viennent de [myfirsthomework-game4kids](https://github.com/GitHubLoic/myfirsthomework-game4kids) : trouver la première lettre d'un mot entendu, compter des coquillages, construire une collection. Les consignes sont dites à voix haute, l'aide est toujours visible, et chaque escale réussie donne trois étoiles, même après des erreurs.
 
 ## Organisation
 

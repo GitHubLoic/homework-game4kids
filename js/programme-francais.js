@@ -304,7 +304,7 @@ const FRANCAIS_ROOMS = {
       let solved = false;
       const el = h(`<div class="spell"><div class="big-emoji">${q.e}</div><div class="spell-word" aria-live="polite"></div>
         <div class="tiles">${q.tiles.map((t, i) => `<button type="button" class="tile" data-i="${i}">${t}</button>`).join('')}</div>
-        <div class="vault-btns"><button class="btn ghost undo" type="button">⌫ Effacer</button><button class="btn go check" type="button">C’est écrit ! ⚓</button></div></div>`);
+        <div class="vault-btns"><button class="btn ghost undo" type="button">⌫ Effacer</button><button class="btn go check" type="button">C’est écrit ! ${U.signe}</button></div></div>`);
       const word = () => used.map((i) => q.tiles[i]).join('');
       const draw = () => {
         const box = el.querySelector('.spell-word');

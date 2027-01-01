@@ -1,6 +1,7 @@
 // Un univers : les mots, les dessins et les régions d'une même aventure. Les exercices n'en connaissent aucun, ils passent par U.
 // Pour en ajouter un : js/univers/<id>.js avec UNIVERS.<id> = { … } et les mêmes clés qu'ici (tests/univers.cjs le vérifie),
 // css/univers/<id>.css dont les règles commencent par [data-univers="<id>"], puis les deux lignes dans index.html.
+// Clés facultatives, absentes ici : choses, recolte, exemples, conjugaison, problemes et remettre remplacent ce qui parle de la mer dans les exercices (voir dinos.js).
 // Les cinq mondes gardent le même « id » partout : c'est lui qui porte les étoiles, donc on ne les perd pas en changeant d'univers.
 const UNIVERS = {
   iles: {
@@ -48,6 +49,7 @@ const UNIVERS = {
     pleinDizaines: 'La cale est pleine de dizaines !',
     enlever: 'Touche un bloc dans la cale pour l’enlever.',
     valider: 'Lever l’ancre ⚓',
+    signe: '⚓', // au bout des autres boutons de validation
 
     // ranger des nombres, placer un nombre sur la droite
     ranger: (grand) => (grand ? 'Allume les lanternes : touche les bouées du plus GRAND au plus petit !' : 'Allume les lanternes : touche les bouées du plus petit au plus grand !'),

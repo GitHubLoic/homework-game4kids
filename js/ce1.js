@@ -59,8 +59,8 @@ const PROBLEMS = [
   { op: '+', text: (a, b) => `Dans le coffre, il y a ${a} pièces. J’en ajoute ${b}. Combien y en a-t-il maintenant ?`, why: 'On en ajoute : c’est une addition.' },
   { op: '+', text: (a, b) => `Léo a ${a} ballons. Zoé en a ${b} de plus. Combien de ballons a Zoé ?`, why: 'Zoé en a plus que Léo : c’est une addition.' },
   { op: '−', text: (a, b) => `Dans le filet, il y a ${a} poissons. ${b} poissons s’échappent. Combien en reste-t-il ?`, why: 'Il y en a qui partent : c’est une soustraction.' },
-  { op: '−', text: (a, b) => `Sur le bateau, il y a ${a} marins. ${b} marins dorment. Combien de marins sont réveillés ?`, why: 'On connaît le tout et une partie, on cherche l’autre partie : c’est une soustraction.' },
-  { op: '×', text: (a, b) => `Il y a ${a} barques. Dans chaque barque, il y a ${b} marins. Combien y a-t-il de marins en tout ?`, why: 'Il y a le même nombre dans chaque barque : c’est une multiplication.' },
+  { id: 'dorment', op: '−', text: (a, b) => `Sur le bateau, il y a ${a} marins. ${b} marins dorment. Combien de marins sont réveillés ?`, why: 'On connaît le tout et une partie, on cherche l’autre partie : c’est une soustraction.' },
+  { id: 'chaque', op: '×', text: (a, b) => `Il y a ${a} barques. Dans chaque barque, il y a ${b} marins. Combien y a-t-il de marins en tout ?`, why: 'Il y a le même nombre dans chaque barque : c’est une multiplication.' },
   { op: '×', text: (a, b) => `Il y a ${a} paquets. Dans chaque paquet, il y a ${b} biscuits. Combien y a-t-il de biscuits en tout ?`, why: 'Il y a le même nombre dans chaque paquet : c’est une multiplication.' },
   { op: '−', text: (a, b) => `Il y avait ${a} oiseaux. Il en reste ${b}. Combien se sont envolés ?`, why: 'On connaît le tout et ce qui reste : c’est une soustraction.' },
   { op: '+', text: (a, b) => `J’ai mangé ${b} bonbons. Il en reste ${a}. Combien y en avait-il au début ?`, why: 'On remet ensemble ce qui est mangé et ce qui reste : c’est une addition.' },
@@ -239,7 +239,7 @@ const CE1_ROOMS = {
         <div class="big-number">${priceText(q.n)}</div>
         <div class="vault-box money tray" aria-label="Le comptoir"></div>
         <div class="purse">${usable.map((v) => `<button class="money-btn" type="button" data-v="${v}" aria-label="Ajouter ${priceText(v)}">${moneyHTML(v)}</button>`).join('')}</div>
-        <div class="vault-btns"><button class="btn ghost reset" type="button">↺ Vider</button><button class="btn go check" type="button">Payer ⚓</button></div>
+        <div class="vault-btns"><button class="btn ghost reset" type="button">↺ Vider</button><button class="btn go check" type="button">Payer ${U.signe}</button></div>
         <p class="vault-tip">Touche une pièce du comptoir pour la reprendre.</p>
       </div>`);
       const box = el.querySelector('.tray');

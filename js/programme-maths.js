@@ -493,7 +493,7 @@ const MATHS_ROOMS = {
     // au plus cinq parts par ligne : chacune reste assez large pour un doigt, même sur un téléphone
     const el = h(`<div class="coloring">${bigCard(fractionHTML(q.ans))}
       <div class="paint" style="--cols:${d > 5 || d === 4 ? d / 2 : d}">${Array.from({ length: d }, (_, i) => `<button type="button" aria-pressed="false" aria-label="Part ${i + 1}"></button>`).join('')}</div>
-      <div class="vault-btns"><button class="btn go check" type="button">C’est colorié ! ⚓</button></div></div>`);
+      <div class="vault-btns"><button class="btn go check" type="button">C’est colorié ! ${U.signe}</button></div></div>`);
     let solved = false;
     el.addEventListener('click', (e) => {
       const b = e.target.closest('button');

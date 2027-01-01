@@ -70,6 +70,7 @@ UNIVERS.cahier = {
   pleinDizaines: 'La boîte est pleine de dizaines !',
   enlever: 'Touche un bloc dans la boîte pour l’enlever.',
   valider: 'C’est prêt !',
+  signe: '',
 
   ranger: (grand) => (grand ? 'Touche les nombres du plus GRAND au plus petit !' : 'Touche les nombres du plus petit au plus grand !'),
   lanterne: '',
@@ -90,6 +91,11 @@ UNIVERS.cahier = {
   // se repérer dans une grille, lire un tableau
   choses: [['🐱', 'du chat'], ['🐶', 'du chien'], ['🍎', 'de la pomme'], ['🚗', 'de la voiture'], ['⚽', 'du ballon'], ['🎁', 'du cadeau'], ['🌸', 'de la fleur'], ['🎩', 'du chapeau'], ['🔑', 'de la clé']],
   recolte: { quoi: [['✏️', 'crayons'], ['📖', 'livres'], ['⚽', 'ballons'], ['🎁', 'cadeaux']], fait: 'comptés', un: 'objet' },
+  // les exemples des réglages
+  exemples: {
+    coffre: 'Mettre 47 cubes dans la boîte', coffre100: 'Mettre 265 cubes dans la boîte', droite: 'Quel nombre se cache sous le repère ?',
+    position: 'Qu’y a-t-il au-dessus du chat ?', tableau: 'Combien y en a-t-il dans chaque colonne ?', petitCompte: 'Je touche chaque crayon, puis je choisis le nombre',
+  },
 
   objets: (n) => plural(n, 'crayon'),
   compter: 'Combien de crayons ? Touche les crayons pour compter.',
@@ -408,11 +414,6 @@ UNIVERS.cahier.ecrans = (() => {
 
   // --- L'accueil commun, avec les mots du cahier ---
   function accueil() {
-    const exemples = {
-      coffre: 'Mettre 47 cubes dans la boîte', coffre100: 'Mettre 265 cubes dans la boîte', droite: 'Quel nombre se cache sous le repère ?',
-      position: 'Qu’y a-t-il au-dessus du chat ?', tableau: 'Combien y en a-t-il dans chaque colonne ?', petitCompte: 'Je touche chaque crayon, puis je choisis le nombre',
-    };
-    [ACTIVITIES.maths, ACTIVITIES_MATERNELLE.maths].forEach((liste) => Object.keys(exemples).forEach((t) => { if (liste[t]) liste[t][1] = exemples[t]; }));
     const ecrire = (ou, texte) => { const x = app.querySelector(ou); const icone = x.querySelector('.ui-icon'); x.textContent = `${texte} `; if (icone) x.append(icone); };
     ecrire('.home-map', 'Ma séance');
     ecrire('.hero-copy .eyebrow', 'UNE PETITE SÉANCE, CHAQUE JOUR');

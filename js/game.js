@@ -29,6 +29,10 @@ const { stage } = player;
 // L'univers suit l'enfant dans tous ses niveaux, comme les aides. Un univers inconnu ramène aux îles.
 const U = Object.hasOwn(UNIVERS, player.univers) ? UNIVERS[player.univers] : UNIVERS.iles;
 document.documentElement.dataset.univers = U.id;
+// Un univers peut remplacer ce qui, dans les exercices et leurs exemples, parle de bateau
+Object.assign(CONJ_VERBS, U.conjugaison);
+PROBLEMS.forEach((p) => Object.assign(p, (U.problemes || {})[p.id]));
+[...Object.values(ACTIVITIES), ...Object.values(ACTIVITIES_MATERNELLE)].forEach((list) => Object.entries(U.exemples || {}).forEach(([t, x]) => { if (list[t]) list[t][1] = x; }));
 document.title = U.nom;
 
 function readSave(id, who) {
