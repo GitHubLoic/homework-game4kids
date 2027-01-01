@@ -26,7 +26,7 @@ function lister() {
   mid('Toi, tu as choisi', 'Tu as choisi', 'Le bon nombre se lit', 'Pour faire', `${U.dansTa}, il y a`, `${U.dansTa}, ça fait`, 'ça fait', "c'est",
     `${cap(U.quelle)} montre le nombre`, `${cap(U.quelle)} range bien le nombre`, 'Combien font', "Comment s'écrit",
     'Le chiffre de gauche, ce sont les dizaines', 'Le chiffre de droite, ce sont les unités', 'Il reste encore', 'Je pars de', 'en comptant sur mes doigts',
-    'On calcule les dizaines avec les dizaines', 'Puis les unités avec les unités', "Le plus grand qui reste, c'est", "Le plus petit qui reste, c'est",
+    'On commence par les unités', 'Puis les dizaines', "Le plus grand qui reste, c'est", "Le plus petit qui reste, c'est",
     "On regarde d'abord les dizaines", 'Alors on regarde les unités', 'Donc, le nombre');
   const [avant, apres] = U.charge('#').split('#');
   mid(avant.trim()); fin(apres.trim()); // le nombre est enregistré à part
@@ -131,7 +131,7 @@ function lister() {
   const { hint: H, instruction: I } = Object.fromEntries(['hint', 'instruction'].map((f) => [f, (t, q) => { const r = ROOM_TYPES[t][f](q); return r.say || r.show || r; }]));
   ['phrase', 'mot', 'ordreMots', 'indices', 'natureMot'].forEach((t) => all(I(t, {})));
   ['choix', 'indices'].forEach((phase) => all(H('indices', { phase })));
-  all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { small: false }));
+  all(H('natureMot', { items: [{ words: [{ t: 'x' }], target: 0 }], cur: 0 }), H('blocs', {}), H('centaines', { kind: 'tableau' }), H('centaines', { kind: 'blocs' }), H('calcul', { op: '+', a: 20, b: 20 }), H('calcul', { op: '-', a: 29, b: 4 }));
   [true, false].forEach((v) => all(I('blocs', { asText: v }), I('ordre', { desc: v }), H('ordre', { desc: v }), I('ecouteMot', { listen: v }), I('lettres', { toWords: false }), I('phraseTrou', { text: 'x' })));
   all(I('centaines', { kind: 'blocs' }), I('centaines', { kind: 'texte' }));
   all(...BRAVO.map((t) => t.replace(' {name}', '')), ...U.oups, ...PROF.cheer, 'À toi de jouer !', 'Bonjour !', "Tu m'entends bien ?", U.carte.ferme, U.tresor.dit, ...(U.phrases || []));

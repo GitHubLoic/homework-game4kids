@@ -654,8 +654,6 @@
 "il reste encore,",
 "je pars de,",
 "en comptant sur mes doigts,",
-"on calcule les dizaines avec les dizaines,",
-"puis les unités avec les unités,",
 "le plus grand qui reste c'est,",
 "le plus petit qui reste c'est,",
 "on regarde d'abord les dizaines,",
@@ -3604,7 +3602,6 @@
 "ensuite les dizaines puis les unités.",
 "une plaque vaut cent une barre vaut dix un cube vaut un.",
 "on écrit les centaines puis les dizaines puis les unités.",
-"commence par les dizaines puis les unités.",
 "lis bien puis navigue vers le bon nombre.",
 "allume les lanternes touche les bouées du plus grand au plus petit.",
 "cherche le plus grand nombre qui reste.",
@@ -4182,5 +4179,10 @@
 "il faut dix crayons.",
 "ajoute encore dix crayons.",
 "retire dix crayons.",
-"tu as gagné un marque-page,"
+"tu as gagné un marque-page,",
+"on commence par les unités,",
+"puis les dizaines,",
+"commence par les unités.",
+"si ça dépasse neuf ça fait une dizaine de plus.",
+"commence par les unités puis les dizaines."
 ]

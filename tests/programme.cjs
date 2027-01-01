@@ -203,5 +203,22 @@ require('./navigateur.cjs')(async (open) => {
     }), [], level);
   };
 
-  await Promise.all([fresh('cp', 'CP'), fresh('ce1', 'CE1'), fresh('maternelle', 'MS'), choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), shown, natures].map((f) => f()));
+  // le calcul commence par les unités, à l'écran comme à la voix ; 12 − 5 se compte en reculant
+  const unitsFirst = async () => {
+    const page = await start('CP');
+    const told = await page.evaluate(() => [['+', 20, 20, 40], ['+', 27, 15, 42], ['-', 38, 5, 33], ['-', 12, 5, 7]].map(([op, a, b, ans]) => {
+      const q = { op, a, b, ans }; const x = ROOM_TYPES.calcul.explain(q, ans + 10);
+      return [h(`<div>${x.html}</div>`).textContent.replace(/\s+/g, ' '), x.say, ROOM_TYPES.calcul.hint(q).say];
+    }));
+    told.slice(0, 3).forEach(([shown, said, hint]) => {
+      assert.ok(shown.indexOf('Unités') > 0 && shown.indexOf('Unités') < shown.indexOf('Dizaines'), shown);
+      assert.match(said, /On commence par les unités : .* Puis les dizaines : /);
+      assert.match(hint, /^Commence par les unités/);
+    });
+    assert.match(told[1][0], /7 \+ 5 = 12 .*10 unités font 1 dizaine de plus\. Dizaines ?2 \+ 1 \+ 1 = 4/);
+    assert.match(told[1][1], /7 plus 5, ça fait 12\. Dix unités, ça fait une dizaine de plus\. Puis les dizaines : 2 plus 1, plus 1, ça fait 4\./);
+    assert.doesNotMatch(told[3].join(' '), /[Uu]nités|= [−-]/);
+  };
+
+  await Promise.all([unitsFirst, fresh('cp', 'CP'), fresh('ce1', 'CE1'), fresh('maternelle', 'MS'), choices, draws('CP'), draws('CE1'), lists, played({ width: 1280, height: 850 }), played({ width: 390, height: 844 }), shown, natures].map((f) => f()));
 });

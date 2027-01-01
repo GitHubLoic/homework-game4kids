@@ -1587,7 +1587,10 @@ const ROOM_TYPES = {
           : `${'<span>🔵</span>'.repeat(q.a - q.b)}${'<span class="cross">🔵</span>'.repeat(q.b)}`;
         return { show: 'Compte les ronds avec ton doigt ☝️', say: 'Compte les ronds avec ton doigt.', html: `<div class="dots">${dots}</div>` };
       }
-      return { show: 'Commence par les dizaines, puis les unités 💪', say: 'Commence par les dizaines, puis les unités.' };
+      if (q.op === '-' && q.a % 10 < q.b % 10) return { show: `Pars de ${q.a}, et recule de ${q.b} 👣`, say: `Je pars de ${q.a}, et je recule de ${q.b}.` };
+      // comme dans le calcul posé : une retenue ne se voit qu'en commençant par les unités
+      const t = q.op === '+' ? 'Commence par les unités. Si ça dépasse neuf, ça fait une dizaine de plus.' : 'Commence par les unités, puis les dizaines.';
+      return { show: t, say: t };
     },
     explain(q, w) {
       const { a, b, ans } = q;
@@ -1607,28 +1610,26 @@ const ROOM_TYPES = {
           <div class="ex-line">${a} + ${b} = ${a} + <b class="ex-u">${c}</b> + ${b - c}</div>
           <div class="ex-line">= <b class="ex-d">10</b> + ${b - c} = ${QMARK}</div>`;
         say = `On passe par dix. ${a} plus ${c}, ça fait dix. Il reste encore ${b - c}. Dix plus ${b - c}, ça fait combien ?`;
-      } else if (q.small) {
-        // on compte sur la file des nombres
+      } else if (q.small || (!plus && a % 10 < b % 10)) {
+        // on compte sur la file des nombres ; pour 12 − 5 aussi, car 2 − 5 ne se calcule pas
         const hops = Array.from({ length: b }, (_, i) => (plus ? a + i + 1 : a - i - 1));
         steps = `<div class="ex-line">Je pars de <b>${a}</b> et ${plus ? 'j’avance' : 'je recule'} de <b>${b}</b> :</div>
           <div class="ex-hops"><span class="ex-hop start">${a}</span>${hops.map((x, i) => `<span class="ex-arrow">${plus ? '➜' : '⬅'}</span><span class="ex-hop ${i === b - 1 ? 'end' : ''}">${i === b - 1 ? '?' : x}</span>`).join('')}</div>`;
         say = `Je pars de ${a}, et ${plus ? "j'avance" : 'je recule'} de ${b}, en comptant sur mes doigts : ${hops.slice(0, -1).join(', ')}… À toi de trouver le dernier !`;
       } else {
-        // dizaines avec dizaines, unités avec unités
+        // les unités d'abord : si elles dépassent 9, elles donnent une dizaine de plus à compter ensuite
         const A = digits(a);
         const B = digits(b);
         const R = digits(ans);
         const du = plus ? A.u + B.u : A.u - B.u;
-        const dd = plus ? A.d + B.d : A.d - B.d;
         const carry = plus && du >= 10;
+        const dd = plus ? A.d + B.d + (carry ? 1 : 0) : A.d - B.d;
         steps = `<div class="ex-line big">${digitsHTML(a)} ${sign} ${digitsHTML(b)}</div>
-          <div class="ex-grid">
-            <span class="ex-d">Dizaines</span><span>${A.d} ${sign} ${B.d} = <b class="ex-d">${dd}</b></span>
-            <span class="ex-u">Unités</span><span>${A.u} ${sign} ${B.u} = <b class="ex-u">${du}</b></span>
-          </div>
-          ${carry ? '<p class="ex-note">10 unités = 1 dizaine de plus !</p>' : ''}
+          <div class="ex-grid"><span class="ex-u">Unités</span><span>${A.u} ${sign} ${B.u} = <b class="ex-u">${du}</b></span></div>
+          ${carry ? `<p class="ex-note">${du}, c’est plus que 9 : 10 unités font 1 dizaine de plus.</p>` : ''}
+          <div class="ex-grid"><span class="ex-d">Dizaines</span><span>${A.d} ${sign} ${B.d}${carry ? ' + 1' : ''} = <b class="ex-d">${dd}</b></span></div>
           <div class="ex-line">= <b class="ex-d">${plural(R.d, 'dizaine')}</b> et <b class="ex-u">${plural(R.u, 'unité')}</b> = ${QMARK}</div>`;
-        say = `On calcule les dizaines avec les dizaines : ${A.d} ${word} ${B.d}, ça fait ${dd}. Puis les unités avec les unités : ${A.u} ${word} ${B.u}, ça fait ${du}.${carry ? ' Dix unités, ça fait une dizaine de plus.' : ''} Alors, ça fait combien ?`;
+        say = `On commence par les unités : ${A.u} ${word} ${B.u}, ça fait ${du}.${carry ? ' Dix unités, ça fait une dizaine de plus.' : ''} Puis les dizaines : ${A.d} ${word} ${B.d}${carry ? ', plus 1' : ''}, ça fait ${dd}. Alors, ça fait combien ?`;
       }
       return {
         show: oops,
